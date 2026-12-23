@@ -1,0 +1,69 @@
+import { useMemo } from 'react';
+import type { TrackPoint, Walk } from '../core/types';
+import { toSegments } from '../core/geo';
+import { dayNumber } from '../core/dates';
+import { PaintIndex } from '../core/paint';
+import { toGpx, saveFile } from '../data/backup';
+import { dayKey } from '../core/dates';
+import MapView, { fitOf } from '../map/MapView';
+import { confirm, deleteWalk, fail, set, toast, useApp } from './store';
+import { area, dateJa, dur, int, km, pace, timeJa } from './format';
+import { Icon, Stat } from './kit';
+
+/** 一覧用の小さなルート図 */
+export function Thumb({ pts, color }: { pts: TrackPoint[]; color: string }) {
+  const d = useMemo(() => {
+    if (pts.length < 2) return '';
+    const k = Math.cos((pts[0][0] * Math.PI) / 180), xs = pts.map(p => p[1] * k), ys = pts.map(p => -p[0]);
+    const min = (a: number[]) => a.reduce((x, y) => Math.min(x, y)), max = (a: number[]) => a.reduce((x, y) => Math.max(x, y));
+    const x0 = min(xs), y0 = min(ys), w = max(xs) - x0, h = max(ys) - y0, s = 40 / Math.max(w, h, 1e-6), ox = 28 - (w * s) / 2, oy = 28 - (h * s) / 2;
+    return toSegments(pts).filter(g => !g.gap && g.line.length > 1).map(g => 'M' + g.line.map(([a, b]) => `${(ox + (b * k - x0) * s).toFixed(1)} ${(oy + (-a - y0) * s).toFixed(1)}`).join('L')).join('');
+  }, [pts]);
+  return <svg className="thumb" viewBox="0 0 56 56" aria-hidden="true"><path d={d} stroke={color} strokeWidth="7" opacity=".28" /><path d={d} stroke={color} strokeWidth="2" /></svg>;
+}
+export function WalkRow({ w, onOpen }: { w: Walk; onOpen?: () => void }) {
+  const { tracks, settings } = useApp();
+  return <button className="walk" onClick={onOpen ?? (() => set({ detail: w.id }))}>
+    <Thumb pts={tracks.get(w.id) ?? []} color={settings.theme.color} />
+    <span className="walk-m"><span className="walk-d">{dateJa(w.start)} {timeJa(w.start)}</span>
+      <span className="walk-k">{km(w.distance)}<i>km</i></span>
+      <span className="walk-s">{dur(w.duration)}・{int(w.kcal)} kcal・{pace(w.distance, w.duration)}/km</span></span>
+    <Icon n="next" size={18} />
+  </button>;
+}
+export const EMPTY: TrackPoint[] = [];
+export function useFocus(id: string | null) {
+  const { walks, tracks, settings } = useApp();
+  return useMemo(() => {
+    const walk = id ? walks.find(w => w.id === id) : null;
+    if (!walk) return null;
+    const pts = tracks.get(walk.id) ?? EMPTY, index = new PaintIndex(settings.brush);
+    const res = index.addWalk(pts, dayNumber(walk.start));
+    return { walk, pts, index, area: res.area };
+  }, [id, walks, tracks, settings.brush]);
+}
+
+export function WalkDetail() {
+  const { detail, settings, dark, index, newArea } = useApp();
+  const f = useFocus(detail);
+  const fit = useMemo(() => f ? fitOf('d' + f.walk.id, f.pts) : null, [f]);
+  if (!f) return null;
+  const w = f.walk, a = area(newArea.get(w.id) ?? 0), b = area(f.area);
+  const gpx = async () => { try { if (await saveFile(`walk-${dayKey(w.start)}.gpx`, toGpx([{ walk: w, pts: f.pts }]), 'application/gpx+xml') === 'saved') toast('GPXファイルを保存しました。'); } catch (e) { fail(e); } };
+  return <div className="page detail" role="dialog" aria-label="散歩の詳細">
+    <header className="top"><button className="icon-btn" onClick={() => set({ detail: null })} aria-label="戻る"><Icon n="back" /></button><h1>{dateJa(w.start, true)}</h1></header>
+    <div className="detail-map"><MapView label="この散歩のルート" base={settings.baseMap} dark={dark} theme={settings.theme} index={settings.showPaint ? index : null} focus={f} fit={fit} visible pad={[28, 28]} /></div>
+    <div className="scroll">
+      <div className="big"><strong>{km(w.distance)}</strong><i>km</i><span>{timeJa(w.start)} 〜 {timeJa(w.end)}</span></div>
+      <div className="card stats">
+        <Stat label="歩行時間" v={dur(w.duration)} /><Stat label="平均ペース" v={pace(w.distance, w.duration)} u="/km" />
+        <Stat label="消費カロリー(推定)" v={int(w.kcal)} u="kcal" /><Stat label="平均時速" v={w.duration ? (w.distance / 1000 / (w.duration / 3.6e6)).toFixed(1) : '0'} u="km/h" />
+        <Stat label="新しく塗れた面積" v={a[0]} u={a[1]} /><Stat label="この散歩で歩いた面積" v={b[0]} u={b[1]} />
+      </div>
+      {f.pts.some(p => p[4] === 2) && <p className="note">点線は、GPSが途切れていた区間を直線で補ったものです。距離には含みますが、地図は塗っていません。</p>}
+      <button className="btn soft" onClick={() => set({ detail: null, focus: w.id, tab: 'map' })}><Icon n="map" size={20} />全体の地図で見る</button>
+      <button className="btn soft" onClick={gpx}><Icon n="share" size={20} />ルートをGPXで書き出す</button>
+      <button className="btn danger-text" onClick={async () => { if (await confirm('この散歩を削除しますか？', '距離の合計や地図の塗りつぶしからも消えます。元に戻せません。', '削除', true)) deleteWalk(w.id).then(() => toast('散歩を削除しました。'), fail); }}>この散歩を削除</button>
+    </div>
+  </div>;
+}

@@ -1,0 +1,85 @@
+# あるいろ
+
+歩いた場所が地図の上で色づいていく、散歩記録アプリです。
+
+| 版 | 画面を消したときの記録 | 必要なもの |
+|---|---|---|
+| Web版(PWA) | 止まる。画面を点けたまま使う(ポケットモードあり) | httpsで公開する場所(GitHub Pagesなど) |
+| Android版 | 続く | GitHub Actions または Android Studio |
+| iPhone版 | 続く | Apple IDでの署名(Mac + Xcode、または署名ツール) |
+
+**注意:** 記録は版ごと・公開先のURLごとに別々に保存されます。移るときは、「設定」→「バックアップを書き出す」と「バックアップから復元」を使ってください。
+
+> このリポジトリに入れたのはWeb版に必要なファイルだけです。Android版とiPhone版を作るときは、`aruiro.zip` の `android`・`ios` フォルダと `.github/workflows` の `android.yml`・`ios.yml` を追加してください。
+
+## 1. スマホで使う(Web版)
+
+完成したWeb版は `docs` フォルダに入っています。
+
+1. GitHub Desktopでこのフォルダを公開リポジトリとして公開する。
+2. GitHubの Settings → Pages で、Source を「Deploy from a branch」、Branch を「main」と「/docs」にして Save を押す。
+3. 数分後に表示されるURLをスマホで開き、ホーム画面に追加する。
+
+**重要:** iPhoneでは、Safariで開いたときとホーム画面から開いたときで保存場所が分かれます。必ずホーム画面のアイコンから使ってください。
+
+プログラムを直したときは、`npm run build` でできた `dist` の中身を `docs` に上書きしてから公開します(`.nojekyll` は残す)。
+
+## 2. Android版(画面を消しても記録)
+
+- **GitHubで作る:** Actions →「Android版を作成」→ Run workflow。終わったら Artifacts からAPKをダウンロードして、スマホに入れる。
+- **パソコンで作る:** `npm install && npm run sync` のあと、Android Studioで `android` フォルダを開いて実行する。
+
+電池の設定でアプリが「制限」になっていると、記録が止まることがあります。「制限なし」にしてください。
+
+`android/app/debug.keystore` は開発用の鍵です。Google Playで公開するときは、別の鍵を作ってください。
+
+## 3. iPhone版(画面を消しても記録)
+
+- **Macがある場合:** `npm install && npm run sync && npx cap open ios`。Xcodeの Signing & Capabilities で自分のApple IDを選んで実行する。無料のApple IDでは7日ごとに入れ直しが必要。
+- **Macがない場合:** Actions →「iPhone版を作成」で未署名のIPAを作れる。端末に入れるには署名が必要。
+
+## 4. 開発
+
+Node.js 24以上が必要です。
+
+```sh
+npm install
+npm run dev     # 開発サーバー
+npm test        # 計算ロジックのテスト
+npm run build   # dist/ に出力
+```
+
+位置情報は `https` か `localhost` でしか使えません。同じWi-Fiのスマホから `http://192.168.…` で開いても、GPSは動きません。
+
+```
+src/core/      計算だけの部分(GPSフィルタ・塗りつぶし・カロリー・集計・色)
+src/data/      保存・バックアップ・同期の差し込み口
+src/tracking/  測位と記録の進行
+src/map/       地図と塗りつぶしの描画
+src/ui/        画面
+```
+
+### 仕組み
+
+**距離(`gpsFilter.ts`)** 次の順に処理します。
+
+1. 誤差の大きい測位(初期値35m超)を捨てる。
+2. 12km/hを超える移動を、乗り物やGPSの飛びとして捨てる。落ち着いたら別の区間として再開する。
+3. カルマンフィルタで揺れをならす。
+4. 誤差の範囲内の動きは静止とみなす。
+
+45秒以上かつ60m以上途切れたときは、直線距離だけを加え、地図は塗りません。
+
+**塗りつぶし(`paint.ts`)** ズーム23相当のマス(日本付近で約4m四方)ごとに、歩いた回数と初回・最後の日付を持ちます。1回の散歩で同じマスを何度通っても1回と数えます。保存するのは経路だけで、マスは起動時に計算し直します。そのため、塗る幅を後から変えられ、散歩を消すと塗りつぶしも正しく戻ります。拡大表示では、GPSの揺れで縁に出る色の点をならしています。面積の計算には影響しません。
+
+**カロリー(`calories.ts`)** どちらの方法も安静時の消費を含む推定値です。
+
+- 標準: METs × 体重(kg)× 時間(h)× 1.05
+- 個人補正: METs × 基礎代謝 × 1.1 ÷ 24 × 時間。基礎代謝は国立健康・栄養研究所の式(Ganpuleら 2007)
+- METsは2011 Compendium of Physical Activitiesの歩行の値を、速度で補間したもの。坂道は考慮しない
+
+**クラウド同期を足すとき(`sync.ts`)** `SyncAdapter` の `pull` と `push` を実装して `syncOnce` に渡します。記録には `id`・`updatedAt`・`deleted` があり、新しい方を残す方式で動きます。
+
+### 地図
+
+国土地理院タイルとOpenStreetMapを使います。どちらも出典の表示が必要なので、地図の左下の表記は消さないでください。利用者の多いアプリとして公開する場合は、[OSMのタイル利用規約](https://operations.osmfoundation.org/policies/tiles/)を確認してください。
