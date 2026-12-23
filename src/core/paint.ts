@@ -124,6 +124,11 @@ export class PaintIndex {
     }
   }
 
+  /** そのマスを歩いたか(マス座標) */
+  has(x: number, y: number): boolean {
+    return !!this.chunks.get(((y / CH) | 0) * CHUNKS + ((x / CH) | 0))?.count[(y % CH) * CH + (x % CH)];
+  }
+
   /** そのマスを歩いた回数 */
   countAt(lat: number, lng: number): number {
     const x = Math.floor(cellX(lng)), y = Math.floor(cellY(lat));

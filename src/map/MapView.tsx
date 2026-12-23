@@ -5,7 +5,8 @@ import { BASEMAPS, isVector, PaintLayer } from './layers';
 import { makePainter } from '../core/color';
 import { boundsOf, toSegments } from '../core/geo';
 import type { PaintIndex } from '../core/paint';
-import type { BaseMap, PaintTheme, TrackPoint } from '../core/types';
+import type { BaseMap, Media, PaintTheme, TrackPoint } from '../core/types';
+import { thumbUrl } from '../data/media';
 import { walkerSvg } from '../ui/Walker';
 import { tracker } from '../tracking/tracker';
 
@@ -23,6 +24,9 @@ export interface MapViewProps {
   onUserMove?: () => void;
   /** 自作デザインの地図を読み込めず、国土地理院の地図に替えたとき */
   onBaseFail?: () => void;
+  /** 地図に置く写真・動画 */
+  pics?: Media[];
+  onPics?: (ids: string[]) => void;
   onTap?: (lat: number, lng: number) => void;
   /** 値が変わったときに、この範囲へ移動する */
   fit?: { key: string; box: [[number, number], [number, number]] } | null;
@@ -39,7 +43,7 @@ let lastView: { c: L.LatLng; z: number } | null = null;
 
 export default function MapView(p: MapViewProps) {
   const el = useRef<HTMLDivElement>(null);
-  const m = useRef<{ map: L.Map; past: PaintLayer; now: PaintLayer; lines: L.LayerGroup; focusLines: L.LayerGroup; liveLine: L.LayerGroup; me: L.LayerGroup; auto: boolean } | null>(null);
+  const m = useRef<{ map: L.Map; past: PaintLayer; now: PaintLayer; lines: L.LayerGroup; focusLines: L.LayerGroup; liveLine: L.LayerGroup; me: L.LayerGroup; pics: L.LayerGroup; auto: boolean } | null>(null);
   const cb = useRef(p); cb.current = p;
   const interactive = p.interactive !== false;
 
@@ -52,7 +56,7 @@ export default function MapView(p: MapViewProps) {
     L.control.attribution({ prefix: false, position: 'bottomleft' }).addTo(map);
     ['past', 'now'].forEach((n, i) => { const e = map.createPane(n); e.style.zIndex = String(300 + i * 10); e.style.pointerEvents = 'none'; });
     const past = new PaintLayer('past').addTo(map), now = new PaintLayer('now').addTo(map);
-    m.current = { map, past, now, lines: L.layerGroup().addTo(map), focusLines: L.layerGroup().addTo(map), liveLine: L.layerGroup().addTo(map), me: L.layerGroup().addTo(map), auto: false };
+    m.current = { map, past, now, lines: L.layerGroup().addTo(map), focusLines: L.layerGroup().addTo(map), liveLine: L.layerGroup().addTo(map), me: L.layerGroup().addTo(map), pics: L.layerGroup().addTo(map), auto: false };
     const user = () => cb.current.onUserMove?.();
     map.on('dragstart', user);
     map.on('click', e => cb.current.onTap?.(e.latlng.lat, e.latlng.lng));
@@ -118,6 +122,30 @@ export default function MapView(p: MapViewProps) {
     const off = tracker.subscribe(up);
     return () => { off(); g.clearLayers(); };
   }, [p.live, p.dark, interactive]);
+
+  // 写真・動画。重なるものは1つにまとめて枚数を出す
+  useEffect(() => {
+    const { map, pics } = m.current!;
+    const put = () => {
+      pics.clearLayers();
+      const groups: { x: number; y: number; ms: Media[] }[] = [];
+      for (const x of p.pics ?? []) {
+        if (x.lat == null || x.lng == null) continue;
+        const q = map.project([x.lat, x.lng], map.getZoom()), g = groups.find(o => Math.abs(o.x - q.x) < 44 && Math.abs(o.y - q.y) < 44);
+        if (g) g.ms.push(x); else groups.push({ x: q.x, y: q.y, ms: [x] });
+      }
+      for (const { ms } of groups) {
+        const a = ms[0], u = thumbUrl(a), e = document.createElement('div');
+        if (u) { const i = new Image(); i.src = u; i.alt = ''; e.append(i); }
+        if (a.kind === 'video') e.insertAdjacentHTML('beforeend', '<i>▶</i>');
+        if (ms.length > 1) { const b = document.createElement('b'); b.textContent = String(ms.length); e.append(b); }
+        L.marker([a.lat!, a.lng!], { icon: L.divIcon({ className: 'pic', html: e, iconSize: [46, 46], iconAnchor: [23, 52] }), title: `写真・動画 ${ms.length}件`, keyboard: true, interactive })
+          .on('click', () => cb.current.onPics?.(ms.map(o => o.id))).addTo(pics);
+      }
+    };
+    put(); map.on('zoomend', put);
+    return () => { map.off('zoomend', put); };
+  }, [p.pics, interactive]);
 
   // 現在地
   useEffect(() => {

@@ -24,6 +24,19 @@ export interface Walk extends SyncMeta {
 
 export interface Track { id: string; pts: TrackPoint[] }
 
+export interface Media extends SyncMeta {
+  walkId: string;
+  kind: 'photo' | 'video';
+  /** 撮った時刻 */
+  t: number;
+  lat: number | null;
+  lng: number | null;
+  caption: string;
+  mime: string;
+  size: number;
+  thumb: Blob | null;
+}
+
 export type Sex = 'none' | 'male' | 'female';
 export type PaceSetting = 'auto' | 'slow' | 'normal' | 'brisk' | 'fast';
 export type CalorieMethod = 'mets' | 'bmr';
@@ -91,4 +104,8 @@ export interface Settings {
   appearance: 'auto' | 'light' | 'dark';
   weekStart: 0 | 1;
   consent: boolean;
+  /** 1日の目標距離(m)。0 なら目標なし */
+  goal: number;
+  showMedia: boolean;
+  backup: { at: number; snooze: number };
 }

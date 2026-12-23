@@ -2,7 +2,8 @@ import { useRef, useState } from 'react';
 import { calories } from '../core/calories';
 import { GPS_ERROR_TEXT, isNative, openOsSettings, type GpsErrorKind } from '../tracking/location';
 import { tracker, type GpsStatus } from '../tracking/tracker';
-import { fail, finishWalk, get, saveSettings, set, toast, useApp, useTracker } from './store';
+import { PickMedia } from './MediaUi';
+import { addMedia, fail, finishWalk, get, saveSettings, set, toast, useApp, useTracker } from './store';
 import { area, clock, int, km, pace } from './format';
 import { Icon, Sheet, Stat } from './kit';
 import { Walker } from './Walker';
@@ -60,6 +61,7 @@ export function RecordPanel() {
     <div className="rec-btns">{t.state === 'recording'
       ? <button className="btn soft" onClick={() => tracker.pause()}><Icon n="pause" size={20} />一時停止</button>
       : <button className="btn primary" onClick={() => tracker.resume().catch(fail)}><Icon n="play" size={20} fill />再開</button>}
+      <PickMedia className="btn cam" label="写真・動画を撮る" onPick={fs => addMedia(fs, { walkId: tracker.id, start: t.start, end: Date.now(), pts: tracker.pts, here: t.here })}><Icon n="camera" size={25} /></PickMedia>
       <button className="btn stop" disabled={busy} onClick={end}><Icon n="stop" size={20} fill />終了</button></div>
     {pocket && <Pocket onExit={() => setPocket(false)} />}
     {help && <PermissionHelp kind={help} onClose={() => setHelp(null)} />}

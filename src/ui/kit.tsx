@@ -12,7 +12,9 @@ const P: Record<string, string> = {
   layers: 'M12 4l8.5 4.5L12 13 3.5 8.5zM3.5 12.5L12 17l8.5-4.5M3.5 16.2L12 20.7l8.5-4.5',
   route: 'M6 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 8.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 17.5h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7',
   play: 'M7.5 5l11 7-11 7z', pause: 'M8 5v14M16 5v14', stop: 'M6.5 6.5h11v11h-11z', moon: 'M19.5 14A8 8 0 0 1 10 4.5a8 8 0 1 0 9.5 9.5z',
-  calendar: 'M4.5 6.5h15v13h-15zM4.5 10.5h15M8.5 4v4M15.5 4v4', trash: 'M5 7h14M9.5 7V4.5h5V7M7 7l.8 12.5h8.4L17 7M10.5 10.5v6M13.5 10.5v6', share: 'M12 15V4M8 7.5L12 3.5l4 4M6 11.5v8h12v-8', plus: 'M12 5v14M5 12h14', list: 'M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01',
+  calendar: 'M4.5 6.5h15v13h-15zM4.5 10.5h15M8.5 4v4M15.5 4v4', trash: 'M5 7h14M9.5 7V4.5h5V7M7 7l.8 12.5h8.4L17 7M10.5 10.5v6M13.5 10.5v6', share: 'M12 15V4M8 7.5L12 3.5l4 4M6 11.5v8h12v-8', camera: 'M4 8.5h3.5l1.5-2.5h6l1.5 2.5H20V19H4zM12 17a3.3 3.3 0 1 0 0-6.6 3.3 3.3 0 0 0 0 6.6', flame: 'M12 3.5c1 3.5 5.5 5 5.5 10a5.5 5.5 0 0 1-11 0c0-2 1-3.5 2.2-4.5.3 1.5 1 2 1.6 2.2C10 8.5 10.5 5.5 12 3.5z', medal: 'M12 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.5 10L5.5 3.5h4L12 9l2.5-5.5h4L15.5 10',
+  film: 'M4 5.5h16v13H4zM8 5.5v13M16 5.5v13M4 10h4M4 14h4M16 10h4M16 14h4', town: 'M4 20V10l5-3.5M9 20V4.5h7V20M16 11h4v9M3 20h18M12 8.5h1M12 12h1M12 15.5h1', pin: 'M12 21s6.5-6 6.5-11a6.5 6.5 0 0 0-13 0c0 5 6.5 11 6.5 11zM12 12.3a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6',
+  plus: 'M12 5v14M5 12h14', list: 'M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01',
 };
 export const Icon = ({ n, size = 24, fill }: { n: string; size?: number; fill?: boolean }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill={fill ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]} /></svg>

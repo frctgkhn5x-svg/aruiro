@@ -9,6 +9,7 @@ import { buildIndex, saveSettings, set, toast, useApp, useTracker, type Period }
 import { area, dateJa, km } from './format';
 import { Icon, Range, Sheet, Switch } from './kit';
 import { PermissionHelp, RecordPanel, StartButton } from './Record';
+import { openMedia } from './MediaUi';
 import ThemeEditor from './ThemeEditor';
 import { useFocus, WalkRow } from './walk';
 
@@ -45,11 +46,12 @@ export default function MapScreen({ visible }: { visible: boolean }) {
     const n = index.countAt(lat, lng);
     if (n) toast(`ここは${n}回歩いています。`);
   };
+  const pics = useMemo(() => { if (pd.kind === 'all' || live) return s.media; const ids = new Set(list.map(w => w.id)); return s.media.filter(m => ids.has(m.walkId)); }, [s.media, list, pd, live]);
   const a = area(index.area);
   const names: Record<Period['kind'], string> = { all: 'すべて', week: '今週', month: '今月', year: '今年', custom: pd.from || pd.to ? `${pd.from?.slice(5).replace('-', '/') ?? ''}〜${pd.to?.slice(5).replace('-', '/') ?? ''}` : '期間を選ぶ' };
   return <main className="page map-page" hidden={!visible}>
     <MapView label="歩いた場所の地図" base={settings.baseMap} dark={dark} theme={settings.theme} index={settings.showPaint ? index : null} focus={focus} live={live} routes={routes}
-      here={live ? t.here && { ...t.here, acc: t.acc } : here} follow={follow} onUserMove={() => setFollow(false)} onTap={tap} onBaseFail={() => toast('この地図を読み込めなかったため、淡色の地図を表示しています。')} fit={fit} visible={visible} pad={[80, live ? 260 : 170]} />
+      here={live ? t.here && { ...t.here, acc: t.acc } : here} follow={follow} onUserMove={() => setFollow(false)} onTap={tap} pics={settings.showMedia ? pics : undefined} onPics={openMedia} onBaseFail={() => toast('この地図を読み込めなかったため、淡色の地図を表示しています。')} fit={fit} visible={visible} pad={[80, live ? 260 : 170]} />
     <div className="chips" role="group" aria-label="表示する期間">{(['all', 'year', 'month', 'week', 'custom'] as const).map(k => <button key={k} aria-pressed={pd.kind === k} onClick={() => k === 'custom' ? setSheet('period') : set({ mapPeriod: { kind: k } })}>{names[k]}</button>)}</div>
     <div className="map-btns">
       <button onClick={locate} disabled={busy} aria-label="現在地へ移動" className={live && follow ? 'on' : ''}><Icon n="locate" /></button>
@@ -98,6 +100,7 @@ export function MapOptions() {
     <p className="note">パステル・シック・世界はOpenStreetMapのデータ、淡色・標準・写真は国土地理院の地図(日本国内)です。</p>
     <div className="card pad">
       <Switch label="塗りつぶしを表示" on={s.showPaint} onChange={showPaint => saveSettings({ showPaint })} />
+      <Switch label="写真と動画を表示" on={s.showMedia} onChange={showMedia => saveSettings({ showMedia })} />
       <Switch label="ルートの線を表示" note="新しい順に300件まで" on={s.showRoutes} onChange={showRoutes => saveSettings({ showRoutes })} />
       <Range label="塗る幅(歩いた線の左右)" value={s.brush} min={5} max={50} unit="m" onChange={brush => saveSettings({ brush })} note="変えると、過去の記録も同じ幅で塗り直します。" />
     </div>

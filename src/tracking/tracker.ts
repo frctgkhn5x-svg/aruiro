@@ -23,7 +23,8 @@ class Tracker {
   pts: TrackPoint[] = [];
   paint = new PaintIndex(12);
   onNotice: (msg: string) => void = () => {};
-  private id = '';
+  /** 記録中の散歩のid。写真を結び付けるのに使う */
+  id = '';
   private cfg!: GpsSettings;
   private filter!: GpsFilter;
   private stopGps: (() => void) | null = null;

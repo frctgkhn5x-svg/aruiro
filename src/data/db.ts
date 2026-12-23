@@ -1,6 +1,6 @@
 /** IndexedDB の薄いラッパー。版を上げるときは upgrade に追記する */
-const NAME = 'aruiro', VERSION = 1;
-export type Store = 'walks' | 'tracks' | 'kv' | 'live';
+const NAME = 'aruiro', VERSION = 2;
+export type Store = 'walks' | 'tracks' | 'kv' | 'live' | 'media' | 'blobs' | 'towns';
 let conn: Promise<IDBDatabase> | null = null;
 
 export class StorageError extends Error {
@@ -17,12 +17,20 @@ export class StorageError extends Error {
 function open(): Promise<IDBDatabase> {
   return conn ??= new Promise<IDBDatabase>((ok, ng) => {
     const r = indexedDB.open(NAME, VERSION);
-    r.onupgradeneeded = () => {
+    r.onupgradeneeded = e => {
       const db = r.result;
+      if (e.oldVersion < 1) {
       db.createObjectStore('walks', { keyPath: 'id' }).createIndex('updatedAt', 'updatedAt');
       db.createObjectStore('tracks', { keyPath: 'id' });
       db.createObjectStore('kv');
       db.createObjectStore('live', { autoIncrement: true });
+      }
+      if (e.oldVersion < 2) {
+        // 写真・動画(情報と本体を分け、一覧を開くときに本体を読まずに済むようにする)と、市区町村の道路
+        db.createObjectStore('media', { keyPath: 'id' });
+        db.createObjectStore('blobs');
+        db.createObjectStore('towns', { keyPath: 'code' });
+      }
     };
     r.onsuccess = () => {
       const db = r.result;

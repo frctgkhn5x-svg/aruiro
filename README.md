@@ -80,6 +80,16 @@ src/ui/        画面
 
 **クラウド同期を足すとき(`sync.ts`)** `SyncAdapter` の `pull` と `push` を実装して `syncOnce` に渡します。記録には `id`・`updatedAt`・`deleted` があり、新しい方を残す方式で動きます。
 
+### 目標・バッジ・写真・動画
+
+- **連続記録(`streak.ts`)・バッジ(`badges.ts`)** 保存せず、散歩の記録から毎回計算します。
+- **写真と動画(`media.ts`)** 写真は長辺2048pxのJPEGにして端末内に保存します。動画は1本300MBまでそのまま保存します。撮影時刻から、経路のどこで撮ったかを求めます。
+- **バックアップ(`backup.ts`・`zip.ts`)** 写真や動画があるときはZIP、なければJSONになります。
+- **まちの達成率(`towns.ts`)** OpenStreetMapの道路(trunk〜minor)を約12mごとの点にし、塗った場所から約8m以内にある割合を出します。市区町村ごとに1回だけ地図データを読み込みます。境界は `public/towns` にあり、`tools/make-towns.py` で作り直せます。元データは「国土数値情報(行政区域データ)」(国土交通省、2021年)を簡素化した smartnews-smri/japan-topography です。
+- **塗り広がる動画(`movie/engine.ts`)** 画面に描いた絵を MediaRecorder で録画します。録画中は画面を開いたままにする必要があります。
+
+文言を増やしたときは、`tools/make-font.py` で文字の抜き出しをやり直してください。
+
 ### 地図
 
 国土地理院タイルとOpenStreetMapを使います。どちらも出典の表示が必要なので、地図の左下の表記は消さないでください。利用者の多いアプリとして公開する場合は、[OSMのタイル利用規約](https://operations.osmfoundation.org/policies/tiles/)を確認してください。
