@@ -20,6 +20,8 @@ export interface AppState {
   tab: Tab;
   /** 詳細を開いている散歩 */
   detail: string | null;
+  /** 歩き終えたばかりの散歩(ねぎらいを出す) */
+  fresh: string | null;
   /** 地図で強調する散歩 */
   focus: string | null;
   mapPeriod: Period;
@@ -31,7 +33,7 @@ export interface DialogSpec { title: string; body?: string; actions: { label: st
 const media = typeof matchMedia === 'undefined' ? null : matchMedia('(prefers-color-scheme: dark)');
 let st: AppState = {
   ready: false, fatal: null, walks: [], tracks: new Map(), settings: DEFAULTS, index: new PaintIndex(12), newArea: new Map(),
-  dark: !!media?.matches, tab: 'home', detail: null, focus: null, mapPeriod: { kind: 'all' }, toast: null, dialog: null,
+  dark: !!media?.matches, tab: 'home', detail: null, fresh: null, focus: null, mapPeriod: { kind: 'all' }, toast: null, dialog: null,
 };
 const subs = new Set<() => void>();
 export const set = (p: Partial<AppState>) => { st = { ...st, ...p }; subs.forEach(f => f()); };
@@ -119,7 +121,7 @@ export async function finishWalk(): Promise<'saved' | 'discarded' | 'cancelled'>
   const res = st.index.addWalk(pts, dayNumber(walk.start));
   // 同じ索引に足しているので、画面が変更に気づけるよう包み直す
   const tracks = new Map(st.tracks).set(walk.id, pts);
-  set({ walks: sorted([walk, ...st.walks]), tracks, index: rewrap(st.index), newArea: new Map(st.newArea).set(walk.id, res.newArea), detail: walk.id });
+  set({ walks: sorted([walk, ...st.walks]), tracks, index: rewrap(st.index), newArea: new Map(st.newArea).set(walk.id, res.newArea), detail: walk.id, fresh: walk.id });
   tracker.reset();
   return 'saved';
 }

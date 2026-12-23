@@ -3,11 +3,11 @@ import { dayKey } from '../core/dates';
 import { sum } from '../core/stats';
 import { useApp } from './store';
 import { int, km } from './format';
-import { Icon } from './kit';
+import { Walker } from './Walker';
 import { WalkRow } from './walk';
 
 export default function History() {
-  const { walks } = useApp();
+  const { walks, settings } = useApp();
   const [from, setFrom] = useState(''), [to, setTo] = useState(''), [n, setN] = useState(60);
   const hit = useMemo(() => walks.filter(w => { const k = dayKey(w.start); return (!from || k >= from) && (!to || k <= to); }), [walks, from, to]);
   const groups = useMemo(() => {
@@ -29,6 +29,6 @@ export default function History() {
       return <section className="block" key={k}><div className="block-h"><h2>{y}年{+m}月</h2><span className="sub">{ws.length}回・{km(s.distance)} km・{int(s.kcal)} kcal</span></div><div className="card flush">{show.map(w => <WalkRow key={w.id} w={w} />)}</div></section>;
     })}
     {hit.length > n && <button className="btn soft" onClick={() => setN(n + 60)}>さらに表示</button>}
-    {!hit.length && <div className="card empty"><Icon n={on ? 'calendar' : 'route'} size={28} /><p>{on ? 'この期間の散歩はありません。' : '散歩を終えると、ここに記録が並びます。'}</p></div>}
+    {!hit.length && <div className="card empty"><Walker color={settings.theme.color} mood={on ? 'oops' : 'walk'} size={84} /><p>{on ? 'この期間の散歩はありません。' : '散歩を終えると、ここに記録が並びます。'}</p></div>}
   </main>;
 }

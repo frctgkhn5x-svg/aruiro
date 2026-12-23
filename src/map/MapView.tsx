@@ -6,6 +6,7 @@ import { makePainter } from '../core/color';
 import { boundsOf, toSegments } from '../core/geo';
 import type { PaintIndex } from '../core/paint';
 import type { BaseMap, PaintTheme, TrackPoint } from '../core/types';
+import { walkerSvg } from '../ui/Walker';
 import { tracker } from '../tracking/tracker';
 
 export interface MapViewProps {
@@ -86,11 +87,11 @@ export default function MapView(p: MapViewProps) {
   // ルートの線
   useEffect(() => {
     const g = m.current!.lines; g.clearLayers();
-    for (const pts of p.routes ?? []) drawRoute(g, pts, p.dark ? '#e8eceb' : '#2a3336', 1, 0.45, false);
+    for (const pts of p.routes ?? []) drawRoute(g, pts, p.dark ? '#e8eceb' : '#4a2c3d', 1, 0.45, false);
   }, [p.routes, p.dark, interactive]);
   useEffect(() => {
     const g = m.current!.focusLines; g.clearLayers();
-    if (p.focus) drawRoute(g, p.focus.pts, p.dark ? '#fff' : '#14181a', 3, 0.9, true);
+    if (p.focus) drawRoute(g, p.focus.pts, p.dark ? '#fff' : '#4a2c3d', 3, 0.9, true);
   }, [p.focus, p.dark, interactive]);
   useEffect(() => {
     const g = m.current!.liveLine;
@@ -99,7 +100,7 @@ export default function MapView(p: MapViewProps) {
     const up = () => {
       if (tracker.view.rev === rev) return;
       rev = tracker.view.rev; g.clearLayers();
-      drawRoute(g, tracker.pts, p.dark ? '#fff' : '#14181a', 3, 0.9, false);
+      drawRoute(g, tracker.pts, p.dark ? '#fff' : '#4a2c3d', 3, 0.9, false);
     };
     up();
     const off = tracker.subscribe(up);
@@ -112,11 +113,11 @@ export default function MapView(p: MapViewProps) {
     if (!p.here) return;
     const at: L.LatLngExpression = [p.here.lat, p.here.lng];
     if (p.here.acc && p.here.acc > 8) L.circle(at, { radius: p.here.acc, stroke: false, fillColor: '#1c7df2', fillOpacity: 0.12, interactive: false }).addTo(me);
-    L.marker(at, { icon: L.divIcon({ className: 'me-dot', iconSize: [20, 20] }), interactive: false, keyboard: false }).addTo(me);
+    L.marker(at, { icon: L.divIcon({ className: 'me-pet', html: walkerSvg(p.theme.color, p.live ? 'walk' : 'happy', 46), iconSize: [46, 46], iconAnchor: [23, 43] }), interactive: false, keyboard: false }).addTo(me);
     if (p.follow && p.visible !== false) {
       if (map.getZoom() < 15) map.setView(at, 17); else map.panTo(at, { animate: true, duration: 0.6 });
     }
-  }, [p.here?.lat, p.here?.lng, p.here?.acc, p.follow, p.visible, interactive]);
+  }, [p.here?.lat, p.here?.lng, p.here?.acc, p.follow, p.visible, p.theme.color, p.live, interactive]);
 
   useEffect(() => { if (p.visible) requestAnimationFrame(() => m.current?.map.invalidateSize({ animate: false })); }, [p.visible]);
   useEffect(() => {
@@ -141,7 +142,7 @@ function drawRoute(g: L.LayerGroup, pts: TrackPoint[], color: string, weight: nu
   }
   if (ends && pts.length) {
     const dot = (p: TrackPoint, fill: string) => L.circleMarker([p[0], p[1]], { radius: 6, color: '#fff', weight: 2.5, fillColor: fill, fillOpacity: 1, interactive: false }).addTo(g);
-    dot(pts[0], '#1f9d55'); dot(pts[pts.length - 1], '#d6373b');
+    dot(pts[0], '#2fb380'); dot(pts[pts.length - 1], '#e0507a');
   }
 }
 export const fitOf = (key: string, pts: TrackPoint[]) => { const box = boundsOf(pts); return box ? { key, box } : null; };

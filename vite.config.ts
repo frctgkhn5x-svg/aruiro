@@ -11,11 +11,11 @@ export default defineConfig({
     includeAssets: ['icon.svg', 'icon-180.png'],
     manifest: {
       name: 'あるいろ - 散歩の地図', short_name: 'あるいろ', lang: 'ja', description: '歩いた場所が地図の上で色づいていく散歩記録アプリ',
-      display: 'standalone', orientation: 'portrait', start_url: './', scope: './', background_color: '#f1f3f1', theme_color: '#f1f3f1',
+      display: 'standalone', orientation: 'portrait', start_url: './', scope: './', background_color: '#fff1f5', theme_color: '#fff1f5',
       icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }],
     },
     workbox: {
-      globPatterns: ['**/*.{js,css,html,svg,png}'],
+      globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
       // 一度見た地図は、電波のない場所でも表示できるように端末に残す
       runtimeCaching: [{
         urlPattern: ({ url }) => /(^|\.)(cyberjapandata\.gsi\.go\.jp|tile\.openstreetmap\.org)$/.test(url.hostname),

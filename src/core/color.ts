@@ -20,8 +20,8 @@ export function withIntensity(hex: string, intensity: number): RGB {
 /** 回数モードの色の段階。暗い地図では「地図に沈む色→鮮やかな色」にする */
 export function countRamp(t: PaintTheme, dark: boolean): (n: number) => RGB {
   const base = withIntensity(t.color, t.intensity);
-  const from = t.countCustom ? parseHex(t.countFrom) ?? base : dark ? mix(base, NIGHT, 0.5) : mix(base, WHITE, 0.58);
-  const to = t.countCustom ? parseHex(t.countTo) ?? base : dark ? mix(base, WHITE, 0.25) : mix(base, BLACK, 0.26);
+  const from = t.countCustom ? parseHex(t.countFrom) ?? base : dark ? mix(base, NIGHT, 0.5) : mix(base, WHITE, 0.62);
+  const to = t.countCustom ? parseHex(t.countTo) ?? base : dark ? mix(base, WHITE, 0.25) : mix(base, BLACK, 0.16);
   const max = Math.max(2, t.countMax);
   return n => mix(from, to, Math.min(1, (n - 1) / (max - 1)));
 }

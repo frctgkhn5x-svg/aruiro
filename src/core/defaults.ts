@@ -11,11 +11,11 @@ export const theme = (id: string, name: string, o: Partial<PaintTheme> = {}): Pa
   countCustom: false, countFrom: '#b9d6ff', countTo: '#1148ad', countMax: 6, periods: [], periodBasis: 'last', ...o,
 });
 export const PRESETS: PaintTheme[] = [
-  theme('blue', '青のグラデーション'),
-  theme('leaf', '若葉', { color: '#2ba84a', currentColor: '#e5383b' }),
-  theme('sakura', '桜', { color: '#f0619a', currentColor: '#3f51c7' }),
-  theme('sunset', '夕焼け', { countCustom: true, countFrom: '#fbc343', countTo: '#c4213c', currentColor: '#3f51c7', opacity: 72 }),
-  theme('violet', '紫一色', { mode: 'single', color: '#8a4fd8', currentColor: '#f79321' }),
+  theme('blue', 'ソーダ', { color: '#3f9bf0', currentColor: '#ff7a59' }),
+  theme('leaf', 'メロン', { color: '#4fbf6b', currentColor: '#f0619a' }),
+  theme('sakura', 'さくら', { color: '#f77fab', currentColor: '#3f51c7' }),
+  theme('sunset', 'ゆうやけ', { countCustom: true, countFrom: '#fbc343', countTo: '#c4213c', currentColor: '#3f51c7', opacity: 72 }),
+  theme('violet', 'ぶどう', { mode: 'single', color: '#8a4fd8', currentColor: '#f79321' }),
 ];
 export const DEFAULTS: Settings = {
   profile: { weight: 60, age: 30, height: 165, sex: 'none', pace: 'auto', method: 'mets' },

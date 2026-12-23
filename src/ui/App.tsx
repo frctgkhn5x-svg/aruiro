@@ -2,6 +2,7 @@ import { Component, useEffect, type ReactNode } from 'react';
 import { init, set, useApp, type Tab } from './store';
 import { Icon, Overlays } from './kit';
 import { MiniBar } from './Record';
+import { Walker } from './Walker';
 import { WalkDetail } from './walk';
 import Home from './Home';
 import MapScreen from './MapScreen';
@@ -15,10 +16,10 @@ export default function App() {
   useEffect(() => { void init(); }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = s.dark ? 'dark' : 'light';
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', s.dark ? '#0d100f' : '#f1f3f1');
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', s.dark ? '#21171f' : '#fff1f5');
   }, [s.dark]);
   if (s.fatal) return <div className="fatal"><h1>データを開けませんでした</h1><p>{s.fatal}</p><button className="btn primary" onClick={() => void init()}>もう一度試す</button></div>;
-  if (!s.ready) return <div className="fatal"><p role="status">記録を読み込んでいます…</p></div>;
+  if (!s.ready) return <div className="fatal"><Walker color={s.settings.theme.color} mood="walk" /><p role="status">記録を読み込んでいます…</p></div>;
   return <div className="app">
     <MiniBar />
     <div className="stage">

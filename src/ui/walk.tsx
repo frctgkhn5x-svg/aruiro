@@ -9,6 +9,7 @@ import MapView, { fitOf } from '../map/MapView';
 import { confirm, deleteWalk, fail, set, toast, useApp } from './store';
 import { area, dateJa, dur, int, km, pace, timeJa } from './format';
 import { Icon, Stat } from './kit';
+import { Walker } from './Walker';
 
 /** 一覧用の小さなルート図 */
 export function Thumb({ pts, color }: { pts: TrackPoint[]; color: string }) {
@@ -44,7 +45,7 @@ export function useFocus(id: string | null) {
 }
 
 export function WalkDetail() {
-  const { detail, settings, dark, index, newArea } = useApp();
+  const { detail, fresh, settings, dark, index, newArea } = useApp();
   const f = useFocus(detail);
   const fit = useMemo(() => f ? fitOf('d' + f.walk.id, f.pts) : null, [f]);
   if (!f) return null;
@@ -54,6 +55,7 @@ export function WalkDetail() {
     <header className="top"><button className="icon-btn" onClick={() => set({ detail: null })} aria-label="戻る"><Icon n="back" /></button><h1>{dateJa(w.start, true)}</h1></header>
     <div className="detail-map"><MapView label="この散歩のルート" base={settings.baseMap} dark={dark} theme={settings.theme} index={settings.showPaint ? index : null} focus={f} fit={fit} visible pad={[28, 28]} /></div>
     <div className="scroll">
+      {fresh === w.id && <div className="cheer"><Walker color={settings.theme.color} mood="joy" size={76} /><p><b>おつかれさま！</b>{(newArea.get(w.id) ?? 0) >= 1 ? `あたらしく ${a[0]}${a[1]} ぬれたよ` : 'いつもの道が また こくなったよ'}</p></div>}
       <div className="big"><strong>{km(w.distance)}</strong><i>km</i><span>{timeJa(w.start)} 〜 {timeJa(w.end)}</span></div>
       <div className="card stats">
         <Stat label="歩行時間" v={dur(w.duration)} /><Stat label="平均ペース" v={pace(w.distance, w.duration)} u="/km" />

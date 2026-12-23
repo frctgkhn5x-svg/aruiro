@@ -5,6 +5,7 @@ import { tracker, type GpsStatus } from '../tracking/tracker';
 import { fail, finishWalk, get, saveSettings, set, toast, useApp, useTracker } from './store';
 import { area, clock, int, km, pace } from './format';
 import { Icon, Sheet, Stat } from './kit';
+import { Walker } from './Walker';
 
 const STATUS: Record<GpsStatus, [string, string]> = {
   searching: ['GPSを探しています', 'warn'], good: ['GPS良好', 'ok'], weak: ['GPSの精度が低いため待機中', 'warn'], lost: ['GPSが途切れています', 'bad'],
@@ -19,7 +20,7 @@ export function StartButton({ big }: { big?: boolean }) {
   const { settings } = useApp(), t = useTracker(), [ask, setAsk] = useState(false);
   if (t.state !== 'idle') return <button className="btn start" onClick={() => set({ tab: 'map' })}><Icon n="map" size={22} />記録中の散歩を見る</button>;
   return <>
-    <button className={'btn start' + (big ? ' big-start' : '')} onClick={() => settings.consent ? void begin() : setAsk(true)}><Icon n="play" size={22} fill />散歩を始める</button>
+    <button className={'btn start' + (big ? ' big-start' : '')} onClick={() => settings.consent ? void begin() : setAsk(true)}><Icon n="play" size={22} fill />おさんぽスタート</button>
     {ask && <Sheet title="位置情報の使い方" onClose={() => setAsk(false)}>
       <ul className="consent">
         <li><b>使う目的</b>歩いた距離の計算と、地図の塗りつぶしだけに使います。</li>
@@ -51,6 +52,7 @@ export function RecordPanel() {
   const a = area(tracker.paint.current.area), err = t.gps === 'denied' || t.gps === 'insecure' || t.gps === 'unsupported';
   const end = async () => { setBusy(true); try { const r = await finishWalk(); if (r === 'discarded') { toast('保存せずに終了しました。'); set({ tab: 'home' }); } } catch (e) { fail(e); } setBusy(false); };
   return <div className="rec" data-testid="rec">
+    <Walker color={settings.theme.color} mood={t.state === 'paused' ? 'sleep' : tone === 'bad' ? 'oops' : 'walk'} size={64} className="rec-pet" />
     <div className="rec-top"><span className={'gps ' + tone}>{text}{t.state === 'recording' && t.acc != null && tone === 'ok' ? `(誤差 約${Math.round(t.acc)}m)` : ''}</span>
       {err && t.state === 'recording' ? <button className="link" onClick={() => setHelp(t.gps as GpsErrorKind)}>解決方法</button> : !isNative() && t.state === 'recording' && <button className="link" onClick={() => setPocket(true)}><Icon n="moon" size={16} />ポケットモード</button>}</div>
     <div className="rec-main"><strong data-testid="rec-km">{km(t.distance)}</strong><i>km</i><span className="rec-time">{clock(t.activeMs)}</span></div>
