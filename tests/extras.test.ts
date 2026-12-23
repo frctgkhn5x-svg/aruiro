@@ -34,20 +34,20 @@ describe('バッジ', () => {
 });
 describe('市区町村', () => {
   const japan = JSON.parse(readFileSync('public/towns/japan.json', 'utf8')), pref = (id: string) => japan.find((p: { id: string }) => p.id === id);
-  const towns = decodePref(pref('46')), city = towns.find(t => t.name === '鹿児島市')!;
+  const towns = decodePref(pref('13')), city = towns.find(t => t.name === '八王子市')!;
   it('場所から市区町村が分かる', () => {
     const at = (lat: number, lng: number) => towns.find(t => inTown(t, lat, lng))?.name;
-    expect(at(31.5966, 130.5571)).toBe('鹿児島市'); expect(at(31.7413, 130.7633)).toBe('霧島市'); expect(at(31.3783, 130.8522)).toBe('鹿屋市'); expect(at(31.0, 129.0)).toBeUndefined();
-    const k = decodePref(pref('43'));
-    expect(k.find(t => inTown(t, 32.8031, 130.7079))?.name).toBe('熊本市中央区');
+    expect(at(35.6664, 139.3160)).toBe('八王子市'); expect(at(35.6938, 139.7034)).toBe('新宿区'); expect(at(35.7141, 139.7774)).toBe('台東区'); expect(at(35.0, 141.0)).toBeUndefined();
+    const k = decodePref(pref('14'));
+    expect(k.find(t => inTown(t, 35.4437, 139.6380))?.name).toBe('横浜市中区');
   });
   it('47都道府県すべてを読める', () => { expect(japan.length).toBe(47); for (const p of japan) expect(decodePref(p).length).toBeGreaterThan(10); });
   it('必要なタイルの数が、面積から見て妥当', () => {
-    const n = tilesOf(city).length; console.log('鹿児島市のタイル', n);
-    expect(n).toBeGreaterThan(120); expect(n).toBeLessThan(260);
+    const n = tilesOf(city).length;
+    expect(n).toBeGreaterThan(45); expect(n).toBeLessThan(110);
   });
   it('道路の長さと、歩いた割合', () => {
-    const lat = 31.59, lng = 130.5475, tx = ((lng + 180) / 360) * 16384, ty = cellY(lat) / 512, tile = { x: Math.floor(tx), y: Math.floor(ty), edge: false }, b = new RoadBuilder();
+    const lat = 35.6664, lng = 139.3160, tx = ((lng + 180) / 360) * 16384, ty = cellY(lat) / 512, tile = { x: Math.floor(tx), y: Math.floor(ty), edge: false }, b = new RoadBuilder();
     b.add([{ x: -200, y: 2000 }, { x: 4300, y: 2000 }], tile, 4096, city); b.add([{ x: 1000, y: 0 }, { x: 1000, y: 4096 }], tile, 4096, city);
     const r = b.done(), one = (40075016.686 / 16384) * Math.cos((lat * Math.PI) / 180);
     expect(Math.abs(r.total - one * 2) / one).toBeLessThan(0.01);

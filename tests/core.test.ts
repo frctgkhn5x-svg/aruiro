@@ -9,7 +9,7 @@ import { makePainter, parseHex } from '../src/core/color';
 import type { TrackPoint, Walk } from '../src/core/types';
 
 const M = 1 / 111195; // 緯度1mあたりの度
-const LAT = 31.59, LNG = 130.55, ML = M / Math.cos((LAT * Math.PI) / 180);
+const LAT = 35.68, LNG = 139.76, ML = M / Math.cos((LAT * Math.PI) / 180);
 const at = (x: number, y: number) => ({ lat: LAT + y * M, lng: LNG + x * ML });
 let seed = 1;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);

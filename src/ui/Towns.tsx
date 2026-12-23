@@ -36,7 +36,7 @@ export default function Towns() {
   return <div className="page detail" role="dialog" aria-label="市区町村ごとの達成率">
     <header className="top"><button className="icon-btn" onClick={() => set({ page: null })} aria-label="戻る"><Icon n="back" /></button><h1>まちの達成率</h1></header>
     <div className="scroll">
-      <p className="note">歩いた市区町村の道路のうち、何%を歩いたかを表示します。最初に1回だけ道路のデータを読み込みます。鹿児島市で10MB前後です。Wi-Fiがおすすめです。</p>
+      <p className="note">歩いた市区町村の道路のうち、何%を歩いたかを表示します。最初に1回だけ道路のデータを読み込みます。広い市だと10MBほどになるので、Wi-Fiがおすすめです。</p>
       {err && <p className="err">{err} {!list && <button className="link" onClick={() => setTry(try_ + 1)}>もう一度試す</button>}</p>}
       {!list && !err && <p className="note" role="status">歩いた市区町村を調べています…</p>}
       {list?.length === 0 && <div className="card empty"><Icon n="town" size={30} /><p>{walks.length ? '日本の市区町村の中で歩いた記録がありません。' : '散歩をすると、歩いたまちがここに並びます。'}</p></div>}
