@@ -34,7 +34,7 @@ export interface AppState {
   /** 調べ終えた市区町村の道路 */
   towns: TownRoads[];
   /** 上に重ねて開くページ */
-  page: 'badges' | 'movie' | 'towns' | null;
+  page: 'badges' | 'movie' | 'towns' | 'guide' | null;
   /** 大きく表示している写真・動画 */
   viewer: { ids: string[]; i: number } | null;
   /** 地図をタップして場所を決めている写真・動画 */

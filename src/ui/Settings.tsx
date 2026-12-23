@@ -5,9 +5,9 @@ import { dayKey } from '../core/dates';
 import { saveFile, toCsv, toGpx } from '../data/backup';
 import { mergeSettings } from '../data/repository';
 import { isNative } from '../tracking/location';
-import { allRecords, ask, backupNow, confirm, fail, openBackup, restoreBackup, recalcCalories, saveSettings, toast, useApp, useTracker, wipeAll } from './store';
+import { allRecords, ask, backupNow, confirm, fail, openBackup, restoreBackup, recalcCalories, saveSettings, set, toast, useApp, useTracker, wipeAll } from './store';
 import { dateJa, int } from './format';
-import { Card, NumRow, Pick, Range, Seg, Sheet, Switch } from './kit';
+import { Card, Icon, NumRow, Pick, Range, Seg, Sheet, Switch } from './kit';
 import { MapOptions } from './MapScreen';
 import ThemeEditor, { ThemeStrip } from './ThemeEditor';
 
@@ -43,6 +43,7 @@ export default function Settings() {
   };
   return <main className="page scroll">
     <header className="title"><h1>設定</h1></header>
+    <div className="card flush"><button className="row" onClick={() => set({ page: 'guide' })}><span className="row-t">使い方</span><Icon n="next" size={18} /></button></div>
     <Card title="目標" note="達成した日は、今週のスタンプに金色の輪が付きます。">
       <Switch label="1日の目標を決める" on={s.settings.goal > 0} onChange={on => saveSettings({ goal: on ? 3000 : 0 })} />
       {s.settings.goal > 0 && <div className="row-pad"><Range label="1日に歩く距離" value={s.settings.goal / 1000} min={0.5} max={20} step={0.5} unit="km" onChange={v => saveSettings({ goal: v * 1000 })} /></div>}

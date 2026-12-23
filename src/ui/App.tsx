@@ -7,6 +7,7 @@ import { WalkDetail } from './walk';
 import Badges from './Badges';
 import Towns from './Towns';
 import Movie from './Movie';
+import Guide from './Guide';
 import { Viewer } from './MediaUi';
 import Home from './Home';
 import MapScreen from './MapScreen';
@@ -30,7 +31,7 @@ export default function App() {
       <MapScreen visible={s.tab === 'map'} />
       {s.tab === 'home' && <Home />}{s.tab === 'stats' && <Stats />}{s.tab === 'history' && <History />}{s.tab === 'settings' && <Settings />}
       {s.detail && <WalkDetail key={s.detail} />}
-      {s.page === 'badges' && <Badges />}{s.page === 'towns' && <Towns />}{s.page === 'movie' && <Movie />}
+      {s.page === 'badges' && <Badges />}{s.page === 'towns' && <Towns />}{s.page === 'movie' && <Movie />}{s.page === 'guide' && <Guide />}
     </div>
     <nav className="tabs">{TABS.map(([k, n]) => <button key={k} aria-current={s.tab === k ? 'page' : undefined} onClick={() => set({ tab: k, detail: null, page: null, placing: null })}><Icon n={k} size={25} /><span>{n}</span></button>)}</nav>
     <Viewer />

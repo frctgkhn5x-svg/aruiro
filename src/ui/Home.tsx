@@ -34,7 +34,7 @@ export default function Home() {
   const due = rec ? null : backupDue(s), bs = badges(s), best = s.towns.length ? townBest(s) : null, [busy, setBusy] = useState(false);
   const a = area(index.area), m = area(month), domes = index.area / 46755;
   return <main className="page scroll home">
-    <header className="greet"><Walker color={col} mood={mood} size={104} /><div><p>{dateJa(now)}</p><h1 className="bubble">{say}</h1></div></header>
+    <header className="greet"><Walker color={col} mood={mood} size={104} /><div><p className="greet-d">{dateJa(now)}<button className="link" onClick={() => set({ page: 'guide' })}>使い方</button></p><h1 className="bubble">{say}</h1></div></header>
     <section className="hero card">
       <div className="ring"><svg viewBox="0 0 140 140" role="img" aria-label={goal ? `目標の${Math.round(done_ * 100)}%` : '今日の距離'}><circle cx="70" cy="70" r="61" className="ring-bg" />{goal > 0 && done_ > 0 && <circle cx="70" cy="70" r="61" className={'ring-fg' + (done_ >= 1 ? ' full' : '')} strokeDasharray={`${Math.min(1, done_) * 383.3} 400`} transform="rotate(-90 70 70)" />}</svg>
         <div><strong data-testid="today-km">{km(today.distance)}</strong><i>km</i></div></div>
@@ -64,6 +64,6 @@ export default function Home() {
     </div>
     <section className="block"><div className="block-h"><h2>最近の記録</h2>{walks.length > 3 && <button className="link" onClick={() => set({ tab: 'history' })}>すべて見る</button>}</div>
       {walks.length ? <div className="card flush">{walks.slice(0, 3).map(w => <WalkRow key={w.id} w={w} />)}</div>
-        : <div className="card empty"><Walker color={col} mood="walk" size={84} /><p>まだ記録がありません。<br />近所をひと回りしてみましょう。</p></div>}</section>
+        : <div className="card empty"><Walker color={col} mood="walk" size={84} /><p>まだ記録がありません。<br />近所をひと回りしてみましょう。</p><button className="link" onClick={() => set({ page: 'guide' })}>使い方を見る</button></div>}</section>
   </main>;
 }
