@@ -3,7 +3,9 @@ import { CELL_Z, CH, type PaintIndex } from '../core/paint';
 import type { BaseMap } from '../core/types';
 
 const GSI = '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院</a>';
-export const BASEMAPS: Record<BaseMap, { name: string; url: string; attribution: string; min: number; native: number; invert: boolean }> = {
+type Raster = Exclude<BaseMap, 'pastel' | 'chic'>;
+export const isVector = (b: BaseMap): b is 'pastel' | 'chic' => b === 'pastel' || b === 'chic';
+export const BASEMAPS: Record<Raster, { name: string; url: string; attribution: string; min: number; native: number; invert: boolean }> = {
   pale: { name: '淡色', url: 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', attribution: GSI, min: 5, native: 18, invert: true },
   std: { name: '標準', url: 'https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', attribution: GSI, min: 5, native: 18, invert: true },
   photo: { name: '写真', url: 'https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg', attribution: GSI, min: 5, native: 18, invert: false },

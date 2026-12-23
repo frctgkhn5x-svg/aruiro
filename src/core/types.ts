@@ -77,7 +77,7 @@ export interface PaintTheme {
   periodBasis: 'first' | 'last';
 }
 
-export type BaseMap = 'pale' | 'std' | 'photo' | 'osm';
+export type BaseMap = 'pastel' | 'chic' | 'pale' | 'std' | 'photo' | 'osm';
 export interface Settings {
   profile: Profile;
   gps: GpsSettings;

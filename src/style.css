@@ -167,6 +167,7 @@ input.tinted { appearance: none; -webkit-appearance: none; height: 26px; border-
 .ramp { display: flex; gap: 4px; } .ramp span { flex: 1; font-size: 12px; color: var(--sub); text-align: center; } .ramp i { display: block; height: 24px; border-radius: 5px; margin-bottom: 3px; }
 .auto { display: flex; gap: 8px; } .rule { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } .rule input[type=date] { flex: 1; font-size: 14px; padding: 0 6px; } .rule .icon-btn { width: 34px; margin-right: -8px; }
 /* ---- かわいい見た目 ---- */
+.bases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .bases button { background: var(--card); border: 2.5px solid transparent; border-radius: 18px; padding: 6px 6px 8px; font-size: 14px; display: flex; flex-direction: column; gap: 6px; align-items: center; } .bases svg { width: 100%; border-radius: 12px; display: block; } .bases [aria-pressed=true] { border-color: var(--accent); font-weight: 900; }
 .page { background: radial-gradient(circle, var(--dot) 0 3px, transparent 3.5px) 0 0/34px 34px, radial-gradient(circle, var(--dot) 0 3px, transparent 3.5px) 17px 17px/34px 34px, var(--bg); }
 .card { border-radius: 26px; }
 .btn { border-radius: 999px; }

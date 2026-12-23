@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { BASEMAPS, PaintLayer } from './layers';
+import { BASEMAPS, isVector, PaintLayer } from './layers';
 import { makePainter } from '../core/color';
 import { boundsOf, toSegments } from '../core/geo';
 import type { PaintIndex } from '../core/paint';
@@ -21,6 +21,8 @@ export interface MapViewProps {
   here?: { lat: number; lng: number; acc?: number | null } | null;
   follow?: boolean;
   onUserMove?: () => void;
+  /** 自作デザインの地図を読み込めず、国土地理院の地図に替えたとき */
+  onBaseFail?: () => void;
   onTap?: (lat: number, lng: number) => void;
   /** 値が変わったときに、この範囲へ移動する */
   fit?: { key: string; box: [[number, number], [number, number]] } | null;
@@ -37,7 +39,7 @@ let lastView: { c: L.LatLng; z: number } | null = null;
 
 export default function MapView(p: MapViewProps) {
   const el = useRef<HTMLDivElement>(null);
-  const m = useRef<{ map: L.Map; past: PaintLayer; now: PaintLayer; lines: L.LayerGroup; focusLines: L.LayerGroup; liveLine: L.LayerGroup; me: L.LayerGroup; tile?: L.TileLayer; auto: boolean } | null>(null);
+  const m = useRef<{ map: L.Map; past: PaintLayer; now: PaintLayer; lines: L.LayerGroup; focusLines: L.LayerGroup; liveLine: L.LayerGroup; me: L.LayerGroup; auto: boolean } | null>(null);
   const cb = useRef(p); cb.current = p;
   const interactive = p.interactive !== false;
 
@@ -64,10 +66,20 @@ export default function MapView(p: MapViewProps) {
 
   // 背景地図
   useEffect(() => {
-    const { map } = m.current!, b = BASEMAPS[p.base];
-    const t = L.tileLayer(b.url, { minZoom: b.min, maxNativeZoom: b.native, maxZoom: 19, attribution: b.attribution, crossOrigin: true, detectRetina: false, className: p.dark && b.invert ? 'tile-dark' : '' }).addTo(map);
-    m.current!.tile = t;
-    return () => { t.remove(); };
+    const { map } = m.current!, base = p.base;
+    let off = () => {}, gone = false;
+    const raster = (k: keyof typeof BASEMAPS) => {
+      const b = BASEMAPS[k];
+      const t = L.tileLayer(b.url, { minZoom: b.min, maxNativeZoom: b.native, maxZoom: 19, attribution: b.attribution, crossOrigin: true, detectRetina: false, className: p.dark && b.invert ? 'tile-dark' : '' }).addTo(map);
+      off = () => { t.remove(); };
+    };
+    if (!isVector(base)) raster(base);
+    else {
+      // 自作デザインの地図は部品が大きいので、選ばれたときだけ読み込む。使えなければ国土地理院の地図に替える
+      const fail = () => { if (gone) return; off(); raster('pale'); if (interactive) cb.current.onBaseFail?.(); };
+      import('./vectorLayer').then(v => { if (!gone) off = v.addVector(map, base, p.dark, fail); }).catch(fail);
+    }
+    return () => { gone = true; off(); };
   }, [p.base, p.dark, interactive]);
 
   // 塗りつぶし

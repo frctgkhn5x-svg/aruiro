@@ -17,8 +17,13 @@ export default defineConfig({
     workbox: {
       globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
       // 一度見た地図は、電波のない場所でも表示できるように端末に残す
+      maximumFileSizeToCacheInBytes: 4_000_000,
       runtimeCaching: [{
-        urlPattern: ({ url }) => /(^|\.)(cyberjapandata\.gsi\.go\.jp|tile\.openstreetmap\.org)$/.test(url.hostname),
+        // 地図データの目次は定期的に新しくなるため、通信できるときは取り直す
+        urlPattern: ({ url }) => url.hostname === 'tiles.openfreemap.org' && url.pathname === '/planet',
+        handler: 'NetworkFirst', options: { cacheName: 'map-index', networkTimeoutSeconds: 5 },
+      }, {
+        urlPattern: ({ url }) => /(^|\.)(tiles\.openfreemap\.org|cyberjapandata\.gsi\.go\.jp|tile\.openstreetmap\.org)$/.test(url.hostname),
         handler: 'CacheFirst',
         options: { cacheName: 'map-tiles', expiration: { maxEntries: 2000, maxAgeSeconds: 30 * 86400, purgeOnQuotaError: true }, cacheableResponse: { statuses: [200] } },
       }],
