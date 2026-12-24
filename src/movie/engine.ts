@@ -1,7 +1,8 @@
-import type { BaseMap, PaintTheme, TrackPoint, Walk } from '../core/types';
+import type { BaseMap, PaintTheme, Settings, TrackPoint, Walk } from '../core/types';
 import { makePainter } from '../core/color';
 import { dayNumber } from '../core/dates';
-import { PaintIndex } from '../core/paint';
+import { CELL_Z, CH, PaintIndex } from '../core/paint';
+import { enclose } from '../core/enclose';
 import { walkerSvg } from '../ui/Walker';
 import { BASEMAPS, isVector } from '../map/layers';
 
@@ -15,6 +16,8 @@ export interface Scene {
   seg: Float32Array; at: Float32Array; color: string[]; n: number;
   /** 各散歩の終わりの番号・累計距離・累計面積 */
   walks: { end: number; from: number; to: number; km0: number; km1: number; area: number; day: number }[];
+  /** 囲んだ内側。散歩ごとに、色と横長の帯 x,y,w,h を持つ */
+  fills: [color: string, rects: number[]][][] | null;
   width: number; opacity: number; badge: HTMLImageElement; ink: string;
 }
 const wx = (lng: number) => (lng + 180) / 360;
@@ -70,25 +73,41 @@ async function vectorBg(kind: 'pastel' | 'chic', v: View): Promise<HTMLCanvasEle
   } finally { m.remove(); el.remove(); }
 }
 
-export async function buildScene(cs: Clip[], base: BaseMap, theme: PaintTheme, brush: number): Promise<Scene> {
-  const view = fit(cs), s = 256 * 2 ** view.z, painter = makePainter(theme, false), ix = new PaintIndex(brush);
+/** 囲んだ内側を、画面の座標の帯に直す */
+function bands(pts: TrackPoint[], ix: PaintIndex, v: View, s: number, paint: (n: number) => string): [string, number[]][] {
+  const e = enclose(pts), by = new Map<string, number[]>();
+  if (!e) return [];
+  const k = s / 2 ** CELL_Z, skip = Math.max(1, Math.floor(1 / (k * e.step)));
+  for (let y = 0; y < e.h; y += skip) for (let x = 0; x < e.w; x++) {
+    if (e.mask[y * e.w + x] !== 3) continue;
+    const at = (q: number) => { const X = e.x + q * e.step, Y = e.y + y * e.step; return ix.chunkAt(X, Y)?.count[(Y % CH) * CH + (X % CH)] ?? 1; };
+    const a = x, n = at(x);
+    while (x + 1 < e.w && e.mask[y * e.w + x + 1] === 3 && at(x + 1) === n) x++;
+    const c = paint(n), l = by.get(c) ?? by.set(c, []).get(c)!;
+    l.push((e.x + a * e.step) * k - v.x, (e.y + y * e.step) * k - v.y, (x - a + 1) * e.step * k + 0.5, skip * e.step * k + 0.5);
+  }
+  return [...by];
+}
+export async function buildScene(cs: Clip[], base: BaseMap, theme: PaintTheme, { brush, fill }: Pick<Settings, 'brush' | 'fill'>): Promise<Scene> {
+  const view = fit(cs), s = 256 * 2 ** view.z, painter = makePainter(theme, false), loop = fill === 'loop', ix = new PaintIndex(brush, fill), fills: Scene['fills'] = loop ? [] : null;
   const seg: number[] = [], color: string[] = [], raw: number[] = [], walks: Scene['walks'] = [];
   let total = 0, km = 0, area = 0;
   const mean = cs.reduce((a, c) => a + c.walk.distance, 0) / cs.length;
   for (const { walk, pts } of cs) {
     const t0 = total, day = dayNumber(walk.start), km0 = km;
     ix.beginWalk(day);
+    if (loop) { ix.addTrack(pts); fills!.push(bands(pts, ix, view, s, n => painter(n, day, day))); }
     let px = 0, py = 0, len = 0;
     const part: [number, number][] = [];
     pts.forEach((p, i) => {
-      ix.addPoint(p);
+      if (!loop) ix.addPoint(p);
       const x = wx(p[1]) * s - view.x, y = wy(p[0]) * s - view.y;
       if (i && p[4] === 0) {
         const d = Math.hypot(x - px, y - py);
         // 画面上で動きが分からないほど短い線は、次の点とまとめる
         if (d < 1.2 && i < pts.length - 1) return;
         seg.push(px, py, x, y); len += d; part.push([raw.length, len]); raw.push(0);
-        color.push(painter(Math.max(1, ix.countAt(p[0], p[1])), day, day));
+        color.push(loop ? theme.color : painter(Math.max(1, ix.countAt(p[0], p[1])), day, day));
       }
       px = x; py = y;
     });
@@ -107,7 +126,7 @@ export async function buildScene(cs: Clip[], base: BaseMap, theme: PaintTheme, b
   const badge = new Image(); badge.src = 'data:image/svg+xml,' + encodeURIComponent(walkerSvg(theme.color, 'happy', 120)); await badge.decode().catch(() => {});
   await Promise.all([document.fonts?.load('900 40px Maru', 'あ1'), document.fonts?.load('500 40px Maru', 'あ1')]).catch(() => {});
   const mpp = (40075016.686 * Math.cos((cs[0].pts[0][0] * Math.PI) / 180)) / s;
-  return { view, bg, credit: credit!, seg: Float32Array.from(seg), at: Float32Array.from(raw, v => v / total), color, n: raw.length, walks, width: Math.max(7, (brush * 2) / mpp), opacity: theme.opacity / 100, badge, ink: '#4a2c3d' };
+  return { view, bg, credit: credit!, seg: Float32Array.from(seg), at: Float32Array.from(raw, v => v / total), color, n: raw.length, walks, fills, width: loop ? 6 : Math.max(7, (brush * 2) / mpp), opacity: theme.opacity / 100, badge, ink: '#4a2c3d' };
 }
 
 /** 時刻 t(0〜1)の絵を描く。前の続きなら足りない線だけを描き足す */
@@ -115,19 +134,25 @@ export class Player {
   private layer = document.createElement('canvas');
   private g: CanvasRenderingContext2D;
   private i = 0;
+  private under = document.createElement('canvas');
+  private f = 0;
   constructor(readonly c: HTMLCanvasElement, readonly s: Scene) {
-    c.width = this.layer.width = W; c.height = this.layer.height = H;
+    c.width = this.layer.width = this.under.width = W; c.height = this.layer.height = this.under.height = H;
     this.g = this.layer.getContext('2d')!;
   }
   draw(t: number, end = false) {
     const { s, g } = this, o = this.c.getContext('2d')!;
-    if (this.i && (t <= 0 || s.at[this.i - 1] > t)) { this.i = 0; g.clearRect(0, 0, W, H); }
+    if (this.i && (t <= 0 || s.at[this.i - 1] > t)) { this.i = this.f = 0; g.clearRect(0, 0, W, H); this.under.getContext('2d')!.clearRect(0, 0, W, H); }
     g.lineCap = g.lineJoin = 'round'; g.lineWidth = s.width;
     while (this.i < s.n && s.at[this.i] <= t) {
       const k = this.i * 4;
       g.strokeStyle = s.color[this.i]; g.beginPath(); g.moveTo(s.seg[k], s.seg[k + 1]); g.lineTo(s.seg[k + 2], s.seg[k + 3]); g.stroke(); this.i++;
     }
-    o.globalAlpha = 1; o.drawImage(s.bg, 0, 0); o.globalAlpha = s.opacity; o.drawImage(this.layer, 0, 0); o.globalAlpha = 1;
+    if (s.fills) {
+      const u = this.under.getContext('2d')!;
+      for (; this.f < s.walks.length && (end || s.walks[this.f].to <= t); this.f++) for (const [c, l] of s.fills[this.f]) { u.fillStyle = c; for (let k = 0; k < l.length; k += 4) u.fillRect(l[k], l[k + 1], l[k + 2], l[k + 3]); }
+    }
+    o.globalAlpha = 1; o.drawImage(s.bg, 0, 0); o.globalAlpha = s.opacity; if (s.fills) o.drawImage(this.under, 0, 0); o.drawImage(this.layer, 0, 0); o.globalAlpha = 1;
     const w = s.walks.find(x => t <= x.to) ?? s.walks[s.walks.length - 1], f = Math.max(0, Math.min(1, (t - w.from) / Math.max(1e-9, w.to - w.from)));
     if (this.i > 0 && !end) { const k = (this.i - 1) * 4; o.drawImage(s.badge, s.seg[k + 2] - 30, s.seg[k + 3] - 30, 60, 60); }
     const prev = s.walks[s.walks.indexOf(w) - 1]?.area ?? 0, d = new Date(w.day), font = (z: number, b = 900) => `${b} ${z}px Maru, "Hiragino Maru Gothic ProN", sans-serif`;
@@ -139,7 +164,7 @@ export class Player {
     const km = ((w.km0 + (w.km1 - w.km0) * f) / 1000).toFixed(1); o.fillText(km, 84, H - 142);
     const kw = o.measureText(km).width; o.fillStyle = s.ink; o.font = font(34); o.fillText('km', 96 + kw, H - 142);
     o.textAlign = 'right'; o.font = font(27, 500); o.fillStyle = '#80606f';
-    o.fillText(`ぬった広さ ${((prev + (w.area - prev) * f) / 1e6).toFixed(2)}km²`, W - 84, H - 176);
+    o.fillText(`ぬった広さ ${((prev + (w.area - prev) * (s.fills && f < 1 ? 0 : f)) / 1e6).toFixed(2)}km²`, W - 84, H - 176);
     o.fillText(`おさんぽ ${s.walks.indexOf(w) + 1}回`, W - 84, H - 132);
     o.textAlign = 'left'; o.font = font(22, 500); o.fillText('あるいろ', 84, H - 98);
     o.font = '16px sans-serif'; const cw = o.measureText(s.credit).width; o.fillStyle = 'rgba(255,255,255,.85)'; o.beginPath(); o.roundRect((W - cw) / 2 - 12, H - 50, cw + 24, 28, 14); o.fill(); o.fillStyle = '#5a4a52'; o.fillText(s.credit, (W - cw) / 2, H - 30);

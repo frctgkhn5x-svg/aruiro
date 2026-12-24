@@ -61,7 +61,7 @@ export default function Settings() {
     </Card>
     <Card title="地図と色">
       <button className="row" onClick={() => setSheet('color')}><span className="row-t">塗りつぶしの色</span><ThemeStrip t={theme} dark={s.dark} n={5} /></button>
-      <button className="row" onClick={() => setSheet('map')}><span className="row-t">背景・塗る幅・ルート線</span><span className="sub">左右 {s.settings.brush}m</span></button>
+      <button className="row" onClick={() => setSheet('map')}><span className="row-t">背景・塗る場所・ルート線</span><span className="sub">{s.settings.fill === 'loop' ? '囲んだ中' : `左右 ${s.settings.brush}m`}</span></button>
     </Card>
     <Card title="GPS" note={isNative() ? '画面を消しても、他のアプリを使っていても記録を続けます。' : 'Web版は、画面が消えるとOSがGPSを止めます。記録中は画面を点けたままにし、ポケットに入れるときは「ポケットモード」を使ってください。'}>
       <div className="row-pad"><Seg label="GPSの設定" value={preset} onChange={k => GPS_PRESETS[k] && ug(GPS_PRESETS[k][1])} options={[...Object.entries(GPS_PRESETS).map(([k, v]) => [k, v[0]] as [string, string]), ...(preset === 'custom' ? [['custom', 'カスタム'] as [string, string]] : [])]} /></div>

@@ -1,16 +1,16 @@
-import type { TrackPoint } from './types';
+import type { Fill, TrackPoint } from './types';
+import { enclose } from './enclose';
+import { CELL_Z, cellMeters, cellX, cellY, latOfY, N } from './grid';
 
 /**
  * 塗りつぶしの索引。
  * 地図(Webメルカトル)をズーム23相当のマス(日本付近で約4m四方)に分け、
- * 歩いた線から一定幅に入るマスを「歩いた」とする。
+ * 囲んだ内側(loop)、または歩いた線から一定幅に入るマス(road)を塗る。
  * マスは1つしか存在しないため、同じ場所を何度歩いても面積は増えず、回数だけが増える。
  */
-export const CELL_Z = 23;
-const N = 2 ** CELL_Z;
+export { CELL_Z, cellX, cellY };
 export const CH = 32; // 1チャンク = 32×32マス
 const CHUNKS = N / CH;
-const EARTH = 40075016.686;
 
 export interface Chunk {
   cx: number; cy: number;
@@ -23,25 +23,18 @@ export interface Chunk {
 }
 export interface AddResult { area: number; newArea: number }
 
-export const cellX = (lng: number) => ((lng + 180) / 360) * N;
-export const cellY = (lat: number) => {
-  const s = Math.sin((lat * Math.PI) / 180);
-  return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * N;
-};
-const latOfY = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / N))) * 180) / Math.PI;
-
 export class PaintIndex {
   readonly chunks = new Map<number, Chunk>();
   area = 0;
   private serial = 0;
   private open: { serial: number; day: number; res: AddResult; prev: TrackPoint | null } | null = null;
 
-  constructor(readonly brush: number) {}
+  constructor(readonly brush: number, readonly fill: Fill = 'road') {}
 
   /** 1回の散歩を追加する */
   addWalk(pts: TrackPoint[], day: number): AddResult {
     this.beginWalk(day);
-    for (const p of pts) this.addPoint(p);
+    this.addTrack(pts);
     return this.endWalk();
   }
 
@@ -51,6 +44,20 @@ export class PaintIndex {
       for (const c of this.chunks.values()) c.stamp.fill(0);
     }
     this.open = { serial: this.serial, day, res: { area: 0, newArea: 0 }, prev: null };
+  }
+
+  /** 経路をまとめて足す */
+  addTrack(pts: TrackPoint[]) {
+    if (this.fill === 'road') { for (const p of pts) this.addPoint(p); return; }
+    const e = enclose(pts);
+    if (!e) return;
+    for (let y = 0; y < e.h; y++) for (let x = 0; x < e.w; x++) {
+      if (e.mask[y * e.w + x] !== 3) continue;
+      for (let b = 0; b < e.step; b++) for (let a = 0; a < e.step; a++) {
+        const X = e.x + x * e.step + a, Y = e.y + y * e.step + b;
+        this.mark(this.chunk((X / CH) | 0, (Y / CH) | 0), (Y % CH) * CH + (X % CH));
+      }
+    }
   }
 
   /** 点を1つ足し、塗り替えた範囲(マス座標)を返す */
@@ -65,10 +72,22 @@ export class PaintIndex {
   get current(): AddResult { return this.open?.res ?? { area: 0, newArea: 0 }; }
   endWalk(): AddResult { const r = this.current; this.open = null; return r; }
 
-  private capsule(x0: number, y0: number, x1: number, y1: number, lat: number): [number, number, number, number] {
+  private mark(k: Chunk, i: number) {
     const o = this.open!;
-    const cellM = (EARTH * Math.cos((lat * Math.PI) / 180)) / N;
-    const r = Math.max(0.75, this.brush / cellM);
+    if (k.stamp[i] === o.serial) return;
+    k.stamp[i] = o.serial;
+    o.res.area += k.area;
+    if (k.count[i] === 0) {
+      this.area += k.area; o.res.newArea += k.area;
+      k.first[i] = k.last[i] = o.day;
+    } else {
+      if (o.day < k.first[i]) k.first[i] = o.day;
+      if (o.day > k.last[i]) k.last[i] = o.day;
+    }
+    if (k.count[i] < 65535) k.count[i]++;
+  }
+  private capsule(x0: number, y0: number, x1: number, y1: number, lat: number): [number, number, number, number] {
+    const r = Math.max(0.75, this.brush / cellMeters(lat));
     const minX = Math.max(0, Math.floor(Math.min(x0, x1) - r)), maxX = Math.min(N - 1, Math.floor(Math.max(x0, x1) + r));
     const minY = Math.max(0, Math.floor(Math.min(y0, y1) - r)), maxY = Math.min(N - 1, Math.floor(Math.max(y0, y1) + r));
     const dx = x1 - x0, dy = y1 - y0, len2 = dx * dx + dy * dy, r2 = r * r;
@@ -83,18 +102,7 @@ export class PaintIndex {
         const cx = (x / CH) | 0;
         if (cx !== ccx) { c = this.chunk(cx, cy); ccx = cx; }
         const i = (y % CH) * CH + (x % CH);
-        const k = c!;
-        if (k.stamp[i] === o.serial) continue;
-        k.stamp[i] = o.serial;
-        o.res.area += k.area;
-        if (k.count[i] === 0) {
-          this.area += k.area; o.res.newArea += k.area;
-          k.first[i] = k.last[i] = o.day;
-        } else {
-          if (o.day < k.first[i]) k.first[i] = o.day;
-          if (o.day > k.last[i]) k.last[i] = o.day;
-        }
-        if (k.count[i] < 65535) k.count[i]++;
+        this.mark(c!, i);
       }
     }
     return [minX, minY, maxX, maxY];
@@ -104,7 +112,7 @@ export class PaintIndex {
     const key = cy * CHUNKS + cx;
     let c = this.chunks.get(key);
     if (!c) {
-      const m = (EARTH * Math.cos((latOfY((cy + 0.5) * CH) * Math.PI) / 180)) / N;
+      const m = cellMeters(latOfY((cy + 0.5) * CH));
       const n = CH * CH;
       c = { cx, cy, area: m * m, count: new Uint16Array(n), first: new Uint16Array(n), last: new Uint16Array(n), stamp: new Uint16Array(n) };
       this.chunks.set(key, c);
@@ -124,6 +132,7 @@ export class PaintIndex {
     }
   }
 
+  chunkAt(x: number, y: number) { return this.chunks.get(((y / CH) | 0) * CHUNKS + ((x / CH) | 0)); }
   /** そのマスを歩いたか(マス座標) */
   has(x: number, y: number): boolean {
     return !!this.chunks.get(((y / CH) | 0) * CHUNKS + ((x / CH) | 0))?.count[(y % CH) * CH + (x % CH)];

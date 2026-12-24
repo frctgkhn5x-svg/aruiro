@@ -19,6 +19,8 @@ export interface MapViewProps {
   /** 記録中の散歩を描く */
   live?: boolean;
   routes?: TrackPoint[][];
+  /** 塗りが道の上にないとき。線をテーマの色で、縮小しても表示する */
+  thin?: boolean;
   here?: { lat: number; lng: number; acc?: number | null } | null;
   follow?: boolean;
   onUserMove?: () => void;
@@ -62,7 +64,7 @@ export default function MapView(p: MapViewProps) {
     map.on('click', e => cb.current.onTap?.(e.latlng.lat, e.latlng.lng));
     if (interactive) map.on('moveend', () => { lastView = { c: map.getCenter(), z: map.getZoom() }; });
     // 縮小すると線で塗りが隠れるため、ルート線は拡大時だけ表示する
-    map.on('zoomend', () => { const g = m.current?.lines; if (g) { if (map.getZoom() < 14) g.remove(); else g.addTo(map); } });
+    map.on('zoomend', () => { const g = m.current?.lines; if (g) { if (map.getZoom() < 14 && !cb.current.thin) g.remove(); else g.addTo(map); } });
     const ro = new ResizeObserver(() => { if (el.current?.clientWidth) map.invalidateSize({ animate: false }); });
     ro.observe(el.current!);
     return () => { ro.disconnect(); map.remove(); m.current = null; };
@@ -103,8 +105,9 @@ export default function MapView(p: MapViewProps) {
   // ルートの線
   useEffect(() => {
     const g = m.current!.lines; g.clearLayers();
-    for (const pts of p.routes ?? []) drawRoute(g, pts, p.dark ? '#e8eceb' : '#4a2c3d', 1, 0.45, false);
-  }, [p.routes, p.dark, interactive]);
+    for (const pts of p.routes ?? []) p.thin ? drawRoute(g, pts, p.theme.color, 2.5, 0.75, false) : drawRoute(g, pts, p.dark ? '#e8eceb' : '#4a2c3d', 1, 0.45, false);
+    if (p.thin) g.addTo(m.current!.map);
+  }, [p.routes, p.thin, p.theme.color, p.dark, interactive]);
   useEffect(() => {
     const g = m.current!.focusLines; g.clearLayers();
     if (p.focus) drawRoute(g, p.focus.pts, p.dark ? '#fff' : '#4a2c3d', 3, 0.9, true);

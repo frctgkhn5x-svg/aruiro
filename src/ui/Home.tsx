@@ -24,6 +24,7 @@ export default function Home() {
     const box = boundsOf(near.flat().filter(p => Math.abs(p[0] - c[0]) < 0.04 && Math.abs(p[1] - c[1]) < 0.04));
     return box && { key: last.id + walks.length, box };
   }, [walks, tracks]);
+  const routes = useMemo(() => settings.fill === 'loop' && settings.showRoutes ? walks.slice(0, 100).map(w => tracks.get(w.id) ?? []) : undefined, [walks, tracks, settings.fill, settings.showRoutes]);
   const col = settings.theme.color, rec = useTracker().state !== 'idle', h = now.getHours();
   const [mood, say]: [Mood, string] = rec ? ['walk', 'いっしょに おさんぽ中！'] : today.distance > 0 ? ['joy', `きょうは ${km(today.distance)}km あるいたね！`]
     : h >= 22 || h < 5 ? ['sleep', 'きょうは もう おやすみ…'] : walks.length ? ['happy', 'きょうは どこを ぬりにいく？'] : ['happy', 'はじめての おさんぽに いこう！'];
@@ -52,8 +53,8 @@ export default function Home() {
     </section>
     <section className="card paint-card">
       <button className="paint-map" onClick={() => set({ tab: 'map', focus: null })} aria-label="地図を開く">
-        <MapView label="塗りつぶした地図の縮小表示" base={settings.baseMap} dark={dark} theme={settings.theme} index={index} fit={fit} interactive={false} visible />
-        {!walks.length && <span className="paint-empty">歩いた場所が、ここに色づいていきます</span>}
+        <MapView label="塗りつぶした地図の縮小表示" base={settings.baseMap} dark={dark} theme={settings.theme} index={index} fit={fit} routes={routes} thin interactive={false} visible />
+        {!walks.length && <span className="paint-empty">{settings.fill === 'loop' ? 'ぐるっと歩いた中が、ここに色づいていきます' : '歩いた場所が、ここに色づいていきます'}</span>}
       </button>
       <div className="paint-s"><Stat label="塗った面積" v={a[0]} u={a[1]} sub={domes >= 0.1 ? `東京ドーム ${domes.toFixed(1)}個分` : undefined} /><Stat label="今月広がった面積" v={(month ? '+' : '') + m[0]} u={m[1]} /></div>
     </section>

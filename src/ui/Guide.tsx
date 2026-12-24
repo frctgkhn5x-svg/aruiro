@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { isNative } from '../tracking/location';
-import { set, type AppState } from './store';
+import { set, useApp, type AppState } from './store';
 import { Icon } from './kit';
 
 const go = (p: Partial<AppState>) => set({ page: null, detail: null, ...p });
@@ -14,7 +14,7 @@ const Keys = ({ items }: { items: [icon: string, name: string, text: string][] }
 const Qa = ({ q, children }: { q: string; children: ReactNode }) => <div className="g-qa"><h3>{q}</h3><p>{children}</p></div>;
 
 export default function Guide() {
-  const web = !isNative(), added = matchMedia('(display-mode: standalone)').matches;
+  const loop = useApp().settings.fill === 'loop', web = !isNative(), added = matchMedia('(display-mode: standalone)').matches;
   return <div className="page detail" role="dialog" aria-label="使い方">
     <header className="top"><button className="icon-btn" onClick={() => set({ page: null })} aria-label="戻る"><Icon n="back" /></button><h1>使い方</h1></header>
     <div className="scroll guide">
@@ -22,16 +22,17 @@ export default function Guide() {
       <section className="block"><h2>散歩のしかた</h2><ol className="card g-steps">
         <li><div><b>「おさんぽスタート」を押す</b>位置情報の確認が出たら「許可」を選びます。外の空が見える場所だと、早く始まります。</div></li>
         <li><div><b>{web ? '画面を点けたまま歩く' : 'そのまま歩く'}</b>{web ? '画面を消したり他のアプリを開いたりすると、記録が止まります。ポケットに入れるときは「ポケットモード」を押してください。' : '画面を消しても、他のアプリを使っていても記録を続けます。'}</div></li>
-        <li><div><b>「終了」を押して保存する</b>歩いた道が地図に色づきます。休むときは「一時停止」を使います。</div></li>
+        <li><div><b>「終了」を押して保存する</b>{loop ? 'ぐるっと一周した内側が、地図に色づきます。' : '歩いた道が地図に色づきます。'}休むときは「一時停止」を使います。</div></li>
       </ol></section>
       <section className="block"><h2>もっと知る</h2><div className="card flush">
         <Sec icon="map" title="地図の見かた" open={['地図を開く', { tab: 'map' }]}>
-          <p>何度も歩いた道ほど、色が濃くなります。塗った場所をタップすると、歩いた回数が出ます。上のボタンで、今週や今月だけの表示に切り替えられます。</p>
-          <Keys items={[['locate', '現在地', '今いる場所へ地図を動かします。'], ['palette', '色', '塗りつぶしの色と塗り方を変えます。'], ['layers', '地図の表示', '背景の地図と、塗る幅を変えます。'], ['route', 'ルートの線', '歩いた道すじを線で表示します。'], ['list', '過去の散歩', '選んだ散歩だけを目立たせます。']]} />
+          {loop && <p>歩いた道は線で、ぐるっと囲んだ内側は色で塗られます。出発した所の約40m以内に戻れば、一周とみなします。同じ道を行って戻るだけでは塗られません。</p>}
+          <p>{loop ? '何度も囲んだ場所ほど、色が濃くなります。塗った場所をタップすると、囲んだ回数が出ます。' : '何度も歩いた道ほど、色が濃くなります。塗った場所をタップすると、歩いた回数が出ます。'}上のボタンで、今週や今月だけの表示に切り替えられます。</p>
+          <Keys items={[['locate', '現在地', '今いる場所へ地図を動かします。'], ['palette', '色', '塗りつぶしの色と塗り方を変えます。'], ['layers', '地図の表示', '背景の地図と、塗る場所(囲んだ中・歩いた道)を変えます。'], ['route', 'ルートの線', '歩いた道すじを線で表示します。'], ['list', '過去の散歩', '選んだ散歩だけを目立たせます。']]} />
         </Sec>
         <Sec icon="palette" title="色を変える" open={['地図を開く', { tab: 'map' }]}>
           <p>地図の色ボタンから、テーマや好きな色を選べます。塗り方は3つあります。</p>
-          <ul className="g-list"><li><b>回数で濃く</b>歩いた回数が多いほど濃くなります。</li><li><b>1色</b>全部を同じ色で塗ります。</li><li><b>期間で色分け</b>月や年ごとに色を変えます。</li></ul>
+          <ul className="g-list"><li><b>回数で濃く</b>回数が多いほど濃くなります。</li><li><b>1色</b>全部を同じ色で塗ります。</li><li><b>期間で色分け</b>月や年ごとに色を変えます。</li></ul>
           <p>気に入った組み合わせは、テーマとして保存できます。</p>
         </Sec>
         <Sec icon="camera" title="写真と動画を付ける" open={['履歴を開く', { tab: 'history' }]}>
@@ -63,7 +64,8 @@ export default function Guide() {
       </div></section>
       <section className="block"><h2>困ったとき</h2><div className="card g-help">
         <Qa q="記録が始まらない・位置が取れない">端末の設定で、位置情報を「許可」、「正確な位置情報」をオンにしてください。建物の中や地下では取れないことがあります。</Qa>
-        {web && <Qa q="途中の道が塗られていない">画面が消えていた間は記録できません。途切れた区間は、30分以内なら直線の距離だけを足し、地図は塗りません。</Qa>}
+        {web && <Qa q="途中の道が塗られていない">画面が消えていた間は記録できません。途切れた区間は、30分以内なら直線の距離だけを足します。</Qa>}
+        {loop && <Qa q="一周したのに塗られない">出発した所から離れて終わったか、途中で150m以上記録が途切れた可能性があります。幅が30mほどより狭い囲みや、GPSの精度が低いときの細長い囲みも塗りません。</Qa>}
         <Qa q="散歩の途中でアプリが閉じた">もう一度開くと、それまでの記録が戻ります。続けるなら「再開」、終わるなら「終了」を押してください。</Qa>
         <Qa q="車や電車に乗ってしまった">速すぎる移動は、距離にも地図にも入りません。長く乗るときは「一時停止」を押してください。</Qa>
         {web && <Qa q="新しい機能が出てこない">アプリを完全に閉じて、開き直してください。変わらないときは、もう一度くり返してください。</Qa>}

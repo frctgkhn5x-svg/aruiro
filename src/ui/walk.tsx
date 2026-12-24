@@ -40,10 +40,10 @@ export function useFocus(id: string | null) {
   return useMemo(() => {
     const walk = id ? walks.find(w => w.id === id) : null;
     if (!walk) return null;
-    const pts = tracks.get(walk.id) ?? EMPTY, index = new PaintIndex(settings.brush);
+    const pts = tracks.get(walk.id) ?? EMPTY, index = new PaintIndex(settings.brush, settings.fill);
     const res = index.addWalk(pts, dayNumber(walk.start));
     return { walk, pts, index, area: res.area };
-  }, [id, walks, tracks, settings.brush]);
+  }, [id, walks, tracks, settings.brush, settings.fill]);
 }
 
 export function WalkDetail() {
@@ -52,7 +52,7 @@ export function WalkDetail() {
   const fit = useMemo(() => f ? fitOf('d' + f.walk.id, f.pts) : null, [f]);
   const pics = useMemo(() => media.filter(m => m.walkId === detail), [media, detail]);
   if (!f) return null;
-  const w = f.walk, got = fresh === w.id ? badges(s).filter(b => won.includes(b.id)) : [], a = area(newArea.get(w.id) ?? 0), b = area(f.area);
+  const loop = settings.fill === 'loop', w = f.walk, got = fresh === w.id ? badges(s).filter(b => won.includes(b.id)) : [], a = area(newArea.get(w.id) ?? 0), b = area(f.area);
   const gpx = async () => { try { if (await saveFile(`walk-${dayKey(w.start)}.gpx`, toGpx([{ walk: w, pts: f.pts }]), 'application/gpx+xml') === 'saved') toast('GPXファイルを保存しました。'); } catch (e) { fail(e); } };
   return <div className="page detail" role="dialog" aria-label="散歩の詳細">
     <header className="top"><button className="icon-btn" onClick={() => set({ detail: null, placing: null })} aria-label="戻る"><Icon n="back" /></button><h1>{dateJa(w.start, true)}</h1></header>
@@ -60,13 +60,13 @@ export function WalkDetail() {
       pics={pics} onPics={ids => { if (!placing) openMedia(ids); }} onTap={(lat, lng) => { if (placing) { editMedia(placing, { lat, lng }).then(() => toast('場所を決めました。'), fail); set({ placing: null }); } }} />
       {placing && <p className="place-hint">撮った場所を、地図の上でタップしてください<button className="link" onClick={() => set({ placing: null })}>やめる</button></p>}</div>
     <div className="scroll">
-      {fresh === w.id && <div className="cheer"><Walker color={settings.theme.color} mood="joy" size={76} /><p><b>おつかれさま！</b>{(newArea.get(w.id) ?? 0) >= 1 ? `あたらしく ${a[0]}${a[1]} ぬれたよ` : 'いつもの道が また こくなったよ'}</p></div>}
+      {fresh === w.id && <div className="cheer"><Walker color={settings.theme.color} mood="joy" size={76} /><p><b>おつかれさま！</b>{(newArea.get(w.id) ?? 0) >= 1 ? `あたらしく ${a[0]}${a[1]} ぬれたよ` : loop ? (f.area >= 1 ? 'いつもの場所が また こくなったよ' : 'ぐるっと一周すると 中がぬれるよ') : 'いつもの道が また こくなったよ'}</p></div>}
       {got.length > 0 && <button className="card won" onClick={() => set({ page: 'badges' })}><span>あたらしいバッジ！</span><div>{got.map(b => <span key={b.id}><Medal b={b} size={78} /><b>{b.name}</b></span>)}</div></button>}
       <div className="big"><strong>{km(w.distance)}</strong><i>km</i><span>{timeJa(w.start)} 〜 {timeJa(w.end)}</span></div>
       <div className="card stats">
         <Stat label="歩行時間" v={dur(w.duration)} /><Stat label="平均ペース" v={pace(w.distance, w.duration)} u="/km" />
         <Stat label="消費カロリー(推定)" v={int(w.kcal)} u="kcal" /><Stat label="平均時速" v={w.duration ? (w.distance / 1000 / (w.duration / 3.6e6)).toFixed(1) : '0'} u="km/h" />
-        <Stat label="新しく塗れた面積" v={a[0]} u={a[1]} /><Stat label="この散歩で歩いた面積" v={b[0]} u={b[1]} />
+        <Stat label="新しく塗れた面積" v={a[0]} u={a[1]} /><Stat label={loop ? 'この散歩で囲んだ面積' : 'この散歩で歩いた面積'} v={b[0]} u={b[1]} />
       </div>
       <section className="block"><div className="block-h"><h2>写真と動画</h2><PickMedia className="link" onPick={fs => addMedia(fs, { walkId: w.id, start: w.start, end: w.end, pts: f.pts })}><Icon n="plus" size={18} />追加</PickMedia></div>
         {pics.length ? <MediaGrid ms={pics} /> : <p className="note">撮った時刻から、歩いた道のどこで撮ったかを探して地図に置きます。</p>}</section>

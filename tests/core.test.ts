@@ -174,3 +174,23 @@ describe('GPSフィルタ(歩き方のちがい)', () => {
     for (let k = 0; k < 8; k++) expect(Math.abs(run(noisy(s => [x(s), 0], 1800, 4)).d - 1620) / 1620).toBeLessThan(0.07);
   });
 });
+
+describe('囲んだ中を塗る', () => {
+  const path = (...c: [number, number][]) => { const o: TrackPoint[] = []; c.slice(1).forEach(([x, y], i) => { const [a, b] = c[i], n = Math.ceil(Math.hypot(x - a, y - b) / 5); for (let k = i ? 1 : 0; k <= n; k++) { const q = at(a + ((x - a) * k) / n, b + ((y - b) * k) / n); o.push([q.lat, q.lng, 0, 5, o.length ? 0 : 1]); } }); return o; };
+  const area = (p: TrackPoint[]) => new PaintIndex(12, 'loop').addWalk(p, 1).area;
+  const sq = path([0, 0], [200, 0], [200, 200], [0, 200], [0, 0]);
+  it('正方形に歩くと、その内側の面積になる', () => { expect(Math.abs(area(sq) - 40000) / 40000).toBeLessThan(0.05); });
+  it('まっすぐ・行って戻るだけでは塗らない', () => {
+    expect(area(path([0, 0], [500, 0]))).toBe(0); expect(area(path([0, 0], [500, 0], [500, 12], [0, 12]))).toBe(0); expect(area(path([0, 0], [500, 0], [500, 20], [0, 20]))).toBe(0);
+  });
+  it('出発点の近くまで戻れば閉じ、遠ければ閉じない', () => {
+    expect(area(path([0, 0], [200, 0], [200, 200], [0, 200], [0, 35]))).toBeGreaterThan(36000); expect(area(path([0, 0], [200, 0], [200, 200], [0, 200], [0, 80]))).toBe(0);
+  });
+  it('一周したあとに歩き続けても、囲んだ所は残る', () => { const a = area(sq), b = area([...sq, ...path([0, 0], [-400, 0]).map(p => [p[0], p[1], p[2], p[3], 0] as TrackPoint)]); expect(Math.abs(a - b) / a).toBeLessThan(0.02); });
+  it('途中から輪になっても塗る。長い途切れは閉じない', () => {
+    expect(Math.abs(area(path([-300, 0], [0, 0], [200, 0], [200, 200], [0, 200], [0, 0])) - 40000) / 40000).toBeLessThan(0.05);
+    const gap = path([0, 0], [400, 0], [400, 400], [0, 400], [0, 0]).filter((_, i) => i < 100 || i > 150).map((p, i) => [p[0], p[1], p[2], p[3], i === 100 ? 2 : p[4]] as TrackPoint); expect(area(gap)).toBe(0);
+  });
+  it('重ねて囲むと回数だけ増える', () => { const ix = new PaintIndex(12, 'loop'); ix.addWalk(sq, 1); const a = ix.area; expect(ix.addWalk(sq, 2).newArea).toBe(0); expect(ix.area).toBe(a); const c = at(100, 100); expect(ix.countAt(c.lat, c.lng)).toBe(2); });
+  it('広く歩いても速い', () => { const t = performance.now(), v = area(path([0, 0], [15000, 0], [15000, 12000], [0, 12000], [0, 0])); expect(Math.abs(v - 1.8e8) / 1.8e8).toBeLessThan(0.02); console.log('15×12kmの輪', Math.round(performance.now() - t), 'ms'); });
+});

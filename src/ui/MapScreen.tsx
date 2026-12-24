@@ -7,7 +7,7 @@ import MapView, { fitOf } from '../map/MapView';
 import { currentPosition, type GpsErrorKind } from '../tracking/location';
 import { buildIndex, saveSettings, set, toast, useApp, useTracker, type Period } from './store';
 import { area, dateJa, km } from './format';
-import { Icon, Range, Sheet, Switch } from './kit';
+import { Icon, Range, Seg, Sheet, Switch } from './kit';
 import { PermissionHelp, RecordPanel, StartButton } from './Record';
 import { openMedia } from './MediaUi';
 import ThemeEditor from './ThemeEditor';
@@ -28,7 +28,7 @@ export default function MapScreen({ visible }: { visible: boolean }) {
     return [+startOf(new Date(), pd.kind, settings.weekStart), Infinity];
   }, [pd, settings.weekStart]);
   const list = useMemo(() => pd.kind === 'all' ? walks : walks.filter(w => w.start >= from && w.start < to), [walks, from, to, pd]);
-  const index = useMemo(() => pd.kind === 'all' ? s.index : buildIndex(list, tracks, settings.brush).index, [list, s.index, pd, settings.brush]);
+  const index = useMemo(() => pd.kind === 'all' ? s.index : buildIndex(list, tracks, settings).index, [list, s.index, pd, settings.brush, settings.fill]);
   const routes = useMemo(() => settings.showRoutes ? list.slice(0, 300).map(w => tracks.get(w.id) ?? []) : [], [list, tracks, settings.showRoutes]);
 
   const first = useRef<ReturnType<typeof fitOf>>(null);
@@ -44,13 +44,13 @@ export default function MapScreen({ visible }: { visible: boolean }) {
   };
   const tap = (lat: number, lng: number) => {
     const n = index.countAt(lat, lng);
-    if (n) toast(`ここは${n}回歩いています。`);
+    if (n) toast(settings.fill === 'loop' ? `ここは${n}回囲んでいます。` : `ここは${n}回歩いています。`);
   };
   const pics = useMemo(() => { if (pd.kind === 'all' || live) return s.media; const ids = new Set(list.map(w => w.id)); return s.media.filter(m => ids.has(m.walkId)); }, [s.media, list, pd, live]);
   const a = area(index.area);
   const names: Record<Period['kind'], string> = { all: 'すべて', week: '今週', month: '今月', year: '今年', custom: pd.from || pd.to ? `${pd.from?.slice(5).replace('-', '/') ?? ''}〜${pd.to?.slice(5).replace('-', '/') ?? ''}` : '期間を選ぶ' };
   return <main className="page map-page" hidden={!visible}>
-    <MapView label="歩いた場所の地図" base={settings.baseMap} dark={dark} theme={settings.theme} index={settings.showPaint ? index : null} focus={focus} live={live} routes={routes}
+    <MapView label="歩いた場所の地図" base={settings.baseMap} dark={dark} theme={settings.theme} index={settings.showPaint ? index : null} focus={focus} live={live} routes={routes} thin={settings.fill === 'loop'}
       here={live ? t.here && { ...t.here, acc: t.acc } : here} follow={follow} onUserMove={() => setFollow(false)} onTap={tap} pics={settings.showMedia ? pics : undefined} onPics={openMedia} onBaseFail={() => toast('この地図を読み込めなかったため、淡色の地図を表示しています。')} fit={fit} visible={visible} pad={[80, live ? 260 : 170]} />
     <div className="chips" role="group" aria-label="表示する期間">{(['all', 'year', 'month', 'week', 'custom'] as const).map(k => <button key={k} aria-pressed={pd.kind === k} onClick={() => k === 'custom' ? setSheet('period') : set({ mapPeriod: { kind: k } })}>{names[k]}</button>)}</div>
     <div className="map-btns">
@@ -102,7 +102,9 @@ export function MapOptions() {
       <Switch label="塗りつぶしを表示" on={s.showPaint} onChange={showPaint => saveSettings({ showPaint })} />
       <Switch label="写真と動画を表示" on={s.showMedia} onChange={showMedia => saveSettings({ showMedia })} />
       <Switch label="ルートの線を表示" note="新しい順に300件まで" on={s.showRoutes} onChange={showRoutes => saveSettings({ showRoutes })} />
-      <Range label="塗る幅(歩いた線の左右)" value={s.brush} min={5} max={50} unit="m" onChange={brush => saveSettings({ brush })} note="変えると、過去の記録も同じ幅で塗り直します。" />
+      <Seg label="塗る場所" value={s.fill} onChange={fill => saveSettings({ fill })} options={[['loop', '囲んだ中'], ['road', '歩いた道']]} />
+      <p className="note">{s.fill === 'loop' ? 'ぐるっと一周した内側を塗ります。出発した所の約40m以内に戻れば、一周とみなします。行って戻るだけの道は、線だけになります。' : '歩いた線の両側を塗ります。'}</p>
+      {s.fill === 'road' && <Range label="塗る幅(歩いた線の左右)" value={s.brush} min={5} max={50} unit="m" onChange={brush => saveSettings({ brush })} note="変えると、過去の記録も同じ幅で塗り直します。" />}
     </div>
   </>;
 }

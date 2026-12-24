@@ -13,9 +13,9 @@ const STATUS: Record<GpsStatus, [string, string]> = {
   vehicle: ['速すぎる移動を除外中', 'warn'], denied: [GPS_ERROR_TEXT.denied, 'bad'], unavailable: ['位置情報を取得できません', 'bad'], timeout: ['GPSを探しています', 'warn'], insecure: [GPS_ERROR_TEXT.insecure, 'bad'], unsupported: [GPS_ERROR_TEXT.unsupported, 'bad'],
 };
 const begin = async () => {
-  const { gps, brush } = get().settings;
+  const { settings } = get();
   set({ tab: 'map', focus: null, detail: null });
-  try { await tracker.start(gps, brush); } catch (e) { fail(e); }
+  try { await tracker.start(settings.gps, settings); } catch (e) { fail(e); }
 };
 export function StartButton({ big }: { big?: boolean }) {
   const { settings } = useApp(), t = useTracker(), [ask, setAsk] = useState(false);
@@ -57,7 +57,7 @@ export function RecordPanel() {
     <div className="rec-top"><span className={'gps ' + tone}>{text}{t.state === 'recording' && t.acc != null && tone === 'ok' ? `(誤差 約${Math.round(t.acc)}m)` : ''}</span>
       {err && t.state === 'recording' ? <button className="link" onClick={() => setHelp(t.gps as GpsErrorKind)}>解決方法</button> : !isNative() && t.state === 'recording' && <button className="link" onClick={() => setPocket(true)}><Icon n="moon" size={16} />ポケットモード</button>}</div>
     <div className="rec-main"><strong data-testid="rec-km">{km(t.distance)}</strong><i>km</i><span className="rec-time">{clock(t.activeMs)}</span></div>
-    <div className="rec-stats"><Stat label="ペース" v={pace(t.distance, t.activeMs)} u="/km" /><Stat label="推定" v={int(calories(t.distance, t.activeMs, settings.profile))} u="kcal" /><Stat label="歩いた面積" v={a[0]} u={a[1]} /></div>
+    <div className="rec-stats"><Stat label="ペース" v={pace(t.distance, t.activeMs)} u="/km" /><Stat label="推定" v={int(calories(t.distance, t.activeMs, settings.profile))} u="kcal" /><Stat label={tracker.paint.fill === 'loop' ? '囲んだ面積' : '歩いた面積'} v={a[0]} u={a[1]} /></div>
     <div className="rec-btns">{t.state === 'recording'
       ? <button className="btn soft" onClick={() => tracker.pause()}><Icon n="pause" size={20} />一時停止</button>
       : <button className="btn primary" onClick={() => tracker.resume().catch(fail)}><Icon n="play" size={20} fill />再開</button>}

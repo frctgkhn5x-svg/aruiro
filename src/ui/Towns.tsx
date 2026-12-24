@@ -49,7 +49,7 @@ export default function Towns() {
             : <button className={r ? 'link' : 'btn soft'} disabled={!!run} onClick={() => go(t)}>{r ? `道路を調べ直す(${dateJa(r.at)}に調べた)` : `道路を調べる(地図${tiles}枚分)`}</button>}
         </section>;
       })}
-      <p className="note">数えるのは、車も通る一般の道路です。高速道路、歩道だけの線、私道や駐車場の通路は含みません。塗った場所から約8m以内の道を「歩いた」とみなすため、目安の数字です。境界は2021年時点の区分で、おおまかな形を使っています。<br />道路: © OpenStreetMap(OpenFreeMap) / 境界: 「国土数値情報(行政区域データ)」(国土交通省)を加工して作成</p>
+      <p className="note">数えるのは、車も通る一般の道路です。高速道路、歩道だけの線、私道や駐車場の通路は含みません。歩いた線から約20m以内の道を「歩いた」とみなすため、目安の数字です。境界は2021年時点の区分で、おおまかな形を使っています。<br />道路: © OpenStreetMap(OpenFreeMap) / 境界: 「国土数値情報(行政区域データ)」(国土交通省)を加工して作成</p>
     </div>
   </div>;
 }

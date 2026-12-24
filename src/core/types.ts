@@ -90,6 +90,8 @@ export interface PaintTheme {
   periodBasis: 'first' | 'last';
 }
 
+/** 塗る場所。loop=ぐるっと囲んだ内側 road=歩いた道の両側 */
+export type Fill = 'loop' | 'road';
 export type BaseMap = 'pastel' | 'chic' | 'pale' | 'std' | 'photo' | 'osm';
 export interface Settings {
   profile: Profile;
@@ -99,7 +101,8 @@ export interface Settings {
   baseMap: BaseMap;
   showPaint: boolean;
   showRoutes: boolean;
-  /** 道の左右に塗る幅(m) */
+  fill: Fill;
+  /** 道の左右に塗る幅(m)。fill が road のとき使う */
   brush: number;
   appearance: 'auto' | 'light' | 'dark';
   weekStart: 0 | 1;

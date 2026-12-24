@@ -20,6 +20,6 @@ export const PRESETS: PaintTheme[] = [
 export const DEFAULTS: Settings = {
   profile: { weight: 60, age: 30, height: 165, sex: 'none', pace: 'auto', method: 'mets' },
   gps: { interval: 2, maxAccuracy: 35, maxSpeed: 12, minMove: 5, bridgeGaps: true, keepAwake: true },
-  theme: PRESETS[0], savedThemes: [], baseMap: 'pale', showPaint: true, showRoutes: false, brush: 12,
+  theme: PRESETS[0], savedThemes: [], baseMap: 'pale', showPaint: true, showRoutes: true, fill: 'loop', brush: 12,
   appearance: 'auto', weekStart: 1, consent: false, goal: 3000, showMedia: true, backup: { at: 0, snooze: 0 },
 };

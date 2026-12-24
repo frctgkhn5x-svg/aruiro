@@ -19,13 +19,13 @@ export default function Movie() {
     halt(); setErr(''); pos.current = 0; setP(0);
     if (!clips.length) { setState('none'); return; }
     let gone = false; setState('load');
-    buildScene(clips, settings.baseMap, settings.theme, settings.brush).then((s: Scene) => {
+    buildScene(clips, settings.baseMap, settings.theme, settings).then((s: Scene) => {
       if (gone || !cv.current) return;
       if (!s.n) { setState('none'); return; }
       pl.current = new Player(cv.current, s); pl.current.draw(1, true); setState('ready');
     }).catch(() => { if (!gone) { setErr('動画の準備に失敗しました。通信できる場所でもう一度お試しください。'); setState('none'); } });
     return () => { gone = true; halt(); };
-  }, [clips, settings.baseMap, settings.theme, settings.brush]);
+  }, [clips, settings.baseMap, settings.theme, settings.brush, settings.fill]);
 
   const run = (from: number, done: () => void) => {
     const total = +sec * 1000; let last = performance.now(), t = from * total;

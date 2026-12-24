@@ -58,8 +58,9 @@ const sub = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; 
 export const useApp = () => useSyncExternalStore(sub, get);
 export const useTracker = () => useSyncExternalStore(tracker.subscribe, tracker.snapshot);
 
-export function buildIndex(walks: Walk[], tracks: Map<string, TrackPoint[]>, brush: number) {
-  const index = new PaintIndex(brush), newArea = new Map<string, number>();
+type PaintCfg = Pick<Settings, 'brush' | 'fill'>;
+export function buildIndex(walks: Walk[], tracks: Map<string, TrackPoint[]>, { brush, fill }: PaintCfg) {
+  const index = new PaintIndex(brush, fill), newArea = new Map<string, number>();
   for (const w of [...walks].sort((a, b) => a.start - b.start)) newArea.set(w.id, index.addWalk(tracks.get(w.id) ?? [], dayNumber(w.start)).newArea);
   return { index, newArea };
 }
@@ -83,7 +84,7 @@ shareGate.ask = () => confirm('ファイルの準備ができました', '「保
 let deviceId = '';
 async function reload() {
   const [{ walks, tracks }, media, towns] = await Promise.all([repo.loadAll(), mediaRepo.all(), townRepo.all()]);
-  set({ walks: sorted(walks), tracks, media: byTime(media), towns, ...buildIndex(walks, tracks, st.settings.brush) });
+  set({ walks: sorted(walks), tracks, media: byTime(media), towns, ...buildIndex(walks, tracks, st.settings) });
 }
 export async function init() {
   set({ fatal: null });
@@ -93,7 +94,7 @@ export async function init() {
     deviceId = await repo.deviceId();
     await reload();
     tracker.onNotice = toast;
-    const restored = await tracker.restore(settings.gps, settings.brush);
+    const restored = await tracker.restore(settings.gps, settings);
     set({ ready: true, tab: restored ? 'map' : st.tab });
     if (restored) toast('途中で終わっていた散歩を復元しました。「再開」か「終了」を選んでください。');
     void navigator.storage?.persist?.().catch(() => {});
@@ -107,7 +108,7 @@ let saveTimer = 0;
 export function saveSettings(p: Partial<Settings>) {
   const settings = { ...st.settings, ...p };
   const patch: Partial<AppState> = { settings, dark: isDark(settings) };
-  if (settings.brush !== st.settings.brush) Object.assign(patch, buildIndex(st.walks, st.tracks, settings.brush));
+  if (settings.fill !== st.settings.fill || (settings.brush !== st.settings.brush && settings.fill === 'road')) Object.assign(patch, buildIndex(st.walks, st.tracks, settings));
   set(patch);
   // スライダー操作中に何度も書き込まないよう少し待つ
   clearTimeout(saveTimer);
@@ -158,7 +159,7 @@ export async function deleteWalk(id: string) {
   if (pics.length) await mediaRepo.remove(pics);
   const walks = st.walks.filter(x => x.id !== id), tracks = new Map(st.tracks);
   tracks.delete(id);
-  set({ walks, tracks, media: st.media.filter(m => m.walkId !== id), detail: null, focus: st.focus === id ? null : st.focus, ...buildIndex(walks, tracks, st.settings.brush) });
+  set({ walks, tracks, media: st.media.filter(m => m.walkId !== id), detail: null, focus: st.focus === id ? null : st.focus, ...buildIndex(walks, tracks, st.settings) });
 }
 export async function restoreBackup(b: Awaited<ReturnType<typeof openBackup>>, settings?: Settings) {
   const empty = !st.walks.length;
@@ -197,10 +198,19 @@ export function backupDue(s: AppState, now = Date.now()): { count: number; days:
 }
 
 /** ---- バッジと市区町村 ---- */
+/** 歩いた道そのものの索引。まちの達成率は、囲んだ中ではなく歩いた道で数える */
+let roadFor: { tracks: AppState['tracks']; ix: PaintIndex } | null = null;
+function roadIndex(s: AppState): PaintIndex {
+  if (s.settings.fill === 'road') return s.index;
+  if (roadFor?.tracks !== s.tracks) roadFor = { tracks: s.tracks, ix: buildIndex(s.walks, s.tracks, { brush: 12, fill: 'road' }).index };
+  return roadFor.ix;
+}
 let ratioFor: { index: PaintIndex; towns: TownRoads[]; r: Map<string, number> } | null = null;
 /** 市区町村ごとの歩いた長さ(m)。塗りつぶしが変わったときだけ計算し直す */
 export function townWalked(s: AppState = st): Map<string, number> {
-  if (ratioFor?.index !== s.index || ratioFor.towns !== s.towns) ratioFor = { index: s.index, towns: s.towns, r: new Map(s.towns.map(t => [t.code, walkedLength(t, s.index)])) };
+  if (!s.towns.length) return new Map();
+  const ix = roadIndex(s);
+  if (ratioFor?.index !== ix || ratioFor.towns !== s.towns) ratioFor = { index: ix, towns: s.towns, r: new Map(s.towns.map(t => [t.code, walkedLength(t, ix)])) };
   return ratioFor.r;
 }
 export const townBest = (s: AppState = st) => s.towns.reduce((a, t) => Math.max(a, ((townWalked(s).get(t.code) ?? 0) / t.total) * 100), 0);

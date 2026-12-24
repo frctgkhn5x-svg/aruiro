@@ -91,6 +91,8 @@ export function mergeSettings(s?: Partial<Settings>): Settings {
   if (!s) return structuredClone(DEFAULTS);
   return {
     ...DEFAULTS, ...s,
+    // 「囲んだ中を塗る」が加わる前の設定では、道が見えるように線も表示する
+    showRoutes: s.fill ? s.showRoutes ?? true : true,
     profile: { ...DEFAULTS.profile, ...s.profile }, gps: { ...DEFAULTS.gps, ...s.gps }, theme: { ...DEFAULTS.theme, ...s.theme },
     savedThemes: (s.savedThemes ?? []).map(t => ({ ...DEFAULTS.theme, ...t })),
   };
